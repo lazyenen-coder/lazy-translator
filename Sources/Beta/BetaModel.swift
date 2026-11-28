@@ -34,13 +34,26 @@ final class BetaModel: ObservableObject {
             return
         }
         stop()
-        control = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
+        let preparedControl = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
+        do {
+            try mailbox.send(preparedControl)
+            let readBack = try mailbox.checkedControl()
+            guard readBack.session == preparedControl.session, readBack.running else {
+                throw NSError(domain: "OCRMailbox.HOST_READBACK_MISMATCH", code: 3)
+            }
+        } catch {
+            status = "Host control write/read-back failed: \(mailbox.controlFailure(error))"
+            connection = "Session preparation failed · see Diagnostics"
+            control = nil
+            return
+        }
+        control = preparedControl
         text = ""
         lastPacket = nil
         prepared = true
         preparedAt = Date()
         connection = "Waiting for broadcast extension"
-        status = "Prepared. Start PiP, place it below halfway, then Start screen OCR."
+        status = "HOST_CONTROL_READY: write/read-back passed. Open the broadcast panel within 120s. Extension IPC is not verified yet."
         tick()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
@@ -52,12 +65,12 @@ final class BetaModel: ObservableObject {
         guard var control, let mailbox else { return }
         control.updated = Date()
         do { try mailbox.send(control); self.control = control }
-        catch { status = "IPC control write failed: \(error.localizedDescription)"; return }
+        catch { status = "IPC control write failed: \(mailbox.controlFailure(error))"; connection = "Host mailbox write failed"; return }
         guard let packet = mailbox.packet(), packet.session == control.session, packet.groupIdentifier == mailbox.groupIdentifier,
               abs(packet.updated.timeIntervalSinceNow) < 4 else {
             if Date().timeIntervalSince(lastPacket ?? preparedAt ?? Date()) > 8 {
                 connection = "Disconnected · no fresh extension packet"
-                status = "No fresh extension packet. OCR stopped, suspended, or IPC failed."
+                status = "No extension ACK/packet. Use Reset / Start session, then start Live OCR in the system panel. Host group: \(mailbox.groupIdentifier)"
                 text = ""
                 pip.displayText = "OCR DISCONNECTED"
             }

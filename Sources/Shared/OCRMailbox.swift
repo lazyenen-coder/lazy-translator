@@ -62,6 +62,25 @@ final class OCRMailbox {
         try data.write(to: directory.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUnlessOpen])
     }
     func control() -> OCRControl? { read(OCRControl.self, name: "control.json") }
+    func checkedControl() throws -> OCRControl {
+        let url = directory.appendingPathComponent("control.json")
+        guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 65536 else {
+            throw NSError(domain: "OCRMailbox.CONTROL_OVERSIZED", code: 1)
+        }
+        let data = try Data(contentsOf: url)
+        guard data.count < 65536 else {
+            throw NSError(domain: "OCRMailbox.CONTROL_OVERSIZED", code: 1)
+        }
+        do { return try JSONDecoder().decode(OCRControl.self, from: data) }
+        catch { throw NSError(domain: "OCRMailbox.CONTROL_SCHEMA_MISMATCH", code: 2) }
+    }
+    func controlFailure(_ error: Error) -> String {
+        let error = error as NSError
+        if error.domain == NSCocoaErrorDomain, [NSFileReadNoSuchFileError, NSFileNoSuchFileError].contains(error.code) {
+            return "CONTROL_MISSING"
+        }
+        return "CONTROL_READ_FAILED \(error.domain)#\(error.code)"
+    }
     func packet() -> OCRPacket? { read(OCRPacket.self, name: "latest-text.json") }
     func send(_ control: OCRControl) throws { try write(control, name: "control.json") }
     func send(_ packet: OCRPacket) throws { try write(packet, name: "latest-text.json") }

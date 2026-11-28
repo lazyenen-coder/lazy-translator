@@ -80,12 +80,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live
         PRODUCT_NAME: LazyTranslatorLive
-        MARKETING_VERSION: '0.4.0'
-        CURRENT_PROJECT_VERSION: '5'
+        MARKETING_VERSION: '0.4.1'
+        CURRENT_PROJECT_VERSION: '6'
     info:
       path: Config/Live-Info.plist
       properties:
         CFBundleDisplayName: Lazy Translator Live
+        CFBundleShortVersionString: '$(MARKETING_VERSION)'
+        CFBundleVersion: '$(CURRENT_PROJECT_VERSION)'
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio]
@@ -107,12 +109,14 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live.broadcast
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
-        MARKETING_VERSION: '0.4.0'
-        CURRENT_PROJECT_VERSION: '5'
+        MARKETING_VERSION: '0.4.1'
+        CURRENT_PROJECT_VERSION: '6'
     info:
       path: Config/LiveBroadcast-Info.plist
       properties:
         CFBundleDisplayName: Lazy Translator Live OCR
+        CFBundleShortVersionString: '$(MARKETING_VERSION)'
+        CFBundleVersion: '$(CURRENT_PROJECT_VERSION)'
         OCRAppGroupIdentifier: group.org.lazyenen.lazytranslator.live
         OCRResolveProvisionedGroup: true
         NSExtension:

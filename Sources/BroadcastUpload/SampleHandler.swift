@@ -15,6 +15,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var timer: DispatchSourceTimer?
     private var started = DispatchTime.now().uptimeNanoseconds
     private var state = "Starting"
+    private var connectedAt = DispatchTime.now().uptimeNanoseconds
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         started = DispatchTime.now().uptimeNanoseconds
@@ -25,7 +26,6 @@ final class SampleHandler: RPBroadcastSampleHandler {
         queue.async { [weak self] in
             guard let self else { return }
             do {
-                self.engine = try ChineseOCR()
                 self.mailbox = OCRMailbox()
                 let configured = (Bundle.main.object(forInfoDictionaryKey: "OCRAppGroupIdentifier") as? String ?? "")
                 if !configured.isEmpty, self.mailbox == nil {
@@ -33,13 +33,21 @@ final class SampleHandler: RPBroadcastSampleHandler {
                     return
                 }
                 if let mailbox = self.mailbox {
-                    guard let control = mailbox.control(), control.running,
-                          abs(control.updated.timeIntervalSinceNow) < 8 else {
-                        self.end("Open Lazy Translator Beta and tap Prepare OCR before starting broadcast.")
+                    let control: OCRControl
+                    do { control = try mailbox.checkedControl() }
+                    catch {
+                        self.end("\(mailbox.controlFailure(error)); group=\(mailbox.groupIdentifier). Open Lazy Translator Live, tap Reset / Start session, then start Live OCR broadcast.")
+                        return
+                    }
+                    if let reason = OCRSessionPolicy.rejection(running: control.running, updated: control.updated,
+                                                               now: Date(), starting: true) {
+                        self.end("\(reason); age=\(Int(Date().timeIntervalSince(control.updated)))s; group=\(mailbox.groupIdentifier). Open Lazy Translator Live and tap Reset / Start session before broadcasting.")
                         return
                     }
                     self.session = control.session
+                    self.connectedAt = DispatchTime.now().uptimeNanoseconds
                 }
+                self.engine = try ChineseOCR()
                 self.state = "OCR running · top 48% only"
                 self.logger.notice("OCR started; 1 fps maximum, local Vision, no image persistence.")
                 let timer = DispatchSource.makeTimerSource(queue: self.queue)
@@ -47,6 +55,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 timer.setEventHandler { [weak self] in self?.heartbeat() }
                 self.timer = timer
                 timer.resume()
+                self.heartbeat() // Send the first extension ACK without waiting for a screen frame.
             } catch { self.end("OCR_SETUP_FAILED: \(error.localizedDescription)") }
         }
     }
@@ -73,7 +82,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
                   let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
             if let mailbox = self.mailbox {
                 guard let control = mailbox.control(), control.session == self.session,
-                      control.running, !control.suppressCapture else { return }
+                      control.running, !control.suppressCapture,
+                      abs(control.updated.timeIntervalSinceNow) <= OCRSessionPolicy.heartbeatTimeout else { return }
             }
             autoreleasepool {
                 do {
@@ -90,13 +100,24 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private func heartbeat() {
         guard let engine else { return }
         if let mailbox {
-            guard let control = mailbox.control(), control.session == session,
-                  control.running, abs(control.updated.timeIntervalSinceNow) < 8 else {
-                end("OCR_STOPPED: stopped or host heartbeat expired.")
+            let control: OCRControl
+            do { control = try mailbox.checkedControl() }
+            catch {
+                end("\(mailbox.controlFailure(error)); group=\(mailbox.groupIdentifier)")
+                return
+            }
+            guard control.session == session else {
+                end("SESSION_REPLACED: start the system broadcast again after resetting the Live session.")
+                return
+            }
+            let connectedFor = Double(DispatchTime.now().uptimeNanoseconds - connectedAt) / 1_000_000_000
+            if let reason = OCRSessionPolicy.rejection(running: control.running, updated: control.updated,
+                                                       now: Date(), starting: false, connectedFor: connectedFor) {
+                end("\(reason); age=\(Int(Date().timeIntervalSince(control.updated)))s; group=\(mailbox.groupIdentifier)")
                 return
             }
             do {
-                if control.suppressCapture { state = "Beta foreground: OCR suppressed to avoid self-reading" }
+                if control.suppressCapture { state = "EXTENSION_ACK: Live foreground; OCR paused to avoid self-reading" }
                 try mailbox.send(OCRPacket(session: session, updated: Date(), groupIdentifier: mailbox.groupIdentifier, state: state,
                     text: engine.text, attempts: engine.attempts,
                     completed: engine.completed, failures: engine.failures,

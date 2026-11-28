@@ -14,7 +14,7 @@ struct BetaView: View {
                     .font(.callout.bold()).foregroundStyle(.orange)
                 Text(model.connection).font(.headline)
                 if model.hasMailbox {
-                    Button("Start OCR session") { model.prepare() }.buttonStyle(.borderedProminent).disabled(model.prepared)
+                    Button(model.prepared ? "Reset / Start session" : "Start OCR session") { model.prepare() }.buttonStyle(.borderedProminent)
                 }
                 if !model.liveRequested || model.hasMailbox { HStack {
                     BetaBroadcastPicker().frame(width: 52, height: 52)
@@ -66,6 +66,10 @@ struct BetaVideoSurface: UIViewRepresentable {
 struct BetaBroadcastPicker: UIViewRepresentable {
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let view = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 52, height: 52))
+        view.tintColor = .white
+        view.backgroundColor = .darkGray
+        view.layer.cornerRadius = 12
+        view.accessibilityLabel = "Open system screen broadcast controls"
         // Discover the embedded extension ID instead of assuming the signer preserves a suffix.
         if let plugins = Bundle.main.builtInPlugInsURL,
            let items = try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil),
