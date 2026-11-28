@@ -19,12 +19,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scheme: [LazyTranslator, LazyTranslatorExperimental]
+        scheme: [LazyTranslator, LazyTranslatorExperimental, LazyTranslatorLive]
     steps:
       - uses: actions/checkout@v4
       - name: Test Chinese text layout logic
-        if: matrix.scheme == 'LazyTranslatorExperimental'
-        run: swift test
+        if: matrix.scheme == 'LazyTranslatorLive'
+        run: |
+          swift test
+          python3 -m unittest discover -s Tests/Signing -v
       - name: Install XcodeGen
         run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: Generate project
@@ -50,13 +52,20 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' build
+      - name: Prepare Live entitlement request for AltStore (ad-hoc only)
+        if: matrix.scheme == 'LazyTranslatorLive'
+        run: bash scripts/prepare-live-ipa.sh
       - name: Package and check unsigned IPA
         env:
           SCHEME: ${{ matrix.scheme }}
-        run: bash scripts/package-ipa.sh "$SCHEME"
+        run: |
+          bash scripts/package-ipa.sh "$SCHEME"
+          if [[ "$SCHEME" == LazyTranslatorLive ]]; then
+            mv dist/LazyTranslatorLive-unsigned.ipa dist/LazyTranslatorLive-adhoc-provisioning-test.ipa
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.scheme }}-unsigned${{ matrix.scheme == 'LazyTranslatorExperimental' && inputs.app_group_id != '' && '-AppGroups' || '' }}
-          path: dist/*-unsigned.ipa
+          name: ${{ matrix.scheme == 'LazyTranslatorLive' && 'LazyTranslatorLive-provisioning-test' || format('{0}-unsigned{1}', matrix.scheme, matrix.scheme == 'LazyTranslatorExperimental' && inputs.app_group_id != '' && '-AppGroups' || '') }}
+          path: dist/*.ipa
           if-no-files-found: error
           retention-days: 7

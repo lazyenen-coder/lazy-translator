@@ -7,26 +7,34 @@ struct BetaView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Lazy Translator Beta").font(.largeTitle.bold())
+                Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Lazy Translator Beta").font(.largeTitle.bold())
                 Text("Chinese OCR · On device · No translation").foregroundStyle(.secondary)
                 BetaVideoControls(pip: model.pip)
                 Text("Capture area: TOP 48% only. Keep PiP entirely in the BOTTOM HALF, including after resizing. Stop capture before moving it.")
                     .font(.callout.bold()).foregroundStyle(.orange)
-                Text(model.status).textSelection(.enabled)
+                Text(model.connection).font(.headline)
                 if model.hasMailbox {
-                    Button("1. Prepare OCR session") { model.prepare() }.buttonStyle(.borderedProminent)
+                    Button("Start OCR session") { model.prepare() }.buttonStyle(.borderedProminent).disabled(model.prepared)
                 }
-                HStack {
+                if !model.liveRequested || model.hasMailbox { HStack {
                     BetaBroadcastPicker().frame(width: 52, height: 52)
                     Text("Start screen OCR / System Stop\nTap the system button, then Start Broadcast or Stop Broadcast.")
-                }
-                Button("Stop OCR and clear text") { model.stop() }.buttonStyle(.bordered)
-                Text(model.statistics).font(.caption.monospaced())
+                } }
+                Button("Stop OCR and PiP") { model.stop(); model.pip.stop() }.buttonStyle(.bordered)
                 if !model.text.isEmpty { Text(model.text).textSelection(.enabled) }
-                Divider()
-                Button("Test Beta PiP display (synthetic)") { model.testDisplay() }
+                DisclosureGroup("Diagnostics") {
+                    Text(model.status).textSelection(.enabled)
+                    Text(model.groupDescription).font(.caption).textSelection(.enabled)
+                    Text(model.statistics).font(.caption.monospaced())
+                    Button("Test display only (synthetic)") { model.testDisplay() }
+                }
+                if !model.liveRequested {
                 Text("No App Group build: a 20-second OCR test retains the best Chinese samples in RAM. Numbers cannot replace them. The system diagnostic may appear after switching apps; its timing is controlled by iOS. No live OCR delivery to PiP in this mode.")
                     .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Live mode needs matching App Group provisioning in BOTH processes. No 20-second limit when connected.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }.padding(20)
         }.background(Color.black)
             .onChange(of: scenePhase) { model.setForeground($0 == .active) }

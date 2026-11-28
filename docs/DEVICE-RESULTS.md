@@ -22,10 +22,10 @@ For every device attempt record date, Git commit, scheme, device model, iOS vers
 | --- | --- | --- |
 | macOS OCR layout unit tests | Pending CI | See current Actions run |
 | Phase 3 Beta build/package | Pending CI | See current Actions run |
-| Chinese Vision OCR on device | Unverified | Must test zh-Hans and zh-Hant |
+| Beta 0.3.1 Chinese Vision OCR on device | Passed, user-reported | Actual Douban group/member/user/date/title recognized; some noise remains |
 | Prior Phase 3 OCR execution | User-reported attempts=19, changes=14, skipped=0 | Diagnostic showed final text 28 after app switch; completed/failed were not measured separately |
 | Prior Phase 3 Chinese recognition | NOT confirmed | Enabled Chinese languages and a numeric result do not prove Chinese OCR |
-| Beta 0.3.1 RAM Chinese sample retention | Pending new CI/device test | Regression tests cover numbers, English, duplicates, quality gate and bounded retention |
+| Beta 0.3.1 RAM Chinese sample retention | Passed, user-reported | completed=19/19, errors=0, hanFrames=18, qualified=17, kept=2, changes=2, elapsed=20s, maxOCR=1.9s |
 | System diagnostic presentation timing | Unresolved on device | Added elapsed/maxOCR/finishRequested and count-only OSLog; see OCR-DIAGNOSTICS-TH.md |
 | Ordering/paragraphs, static-frame skipping, resource use | Unverified | Real-device test required |
 | Free-account App Group provisioning | Unknown | No group ID supplied |
@@ -35,3 +35,22 @@ For every device attempt record date, Git commit, scheme, device model, iOS vers
 | Start/Stop and stale-message handling | Unverified | Test system controls and optional mailbox controls |
 
 Instructions and privacy limitations: [Phase 3 Thai guide](PHASE3-TH.md).
+
+## Phase 4 provisioning gate
+
+- Apple web portal: BLOCKED. User screenshot confirms Access Unavailable for Certificates, Identifiers & Profiles with the existing free account.
+- Actual App Group ID/profile grants: not available yet. No group was fabricated or registered by this agent.
+- Windows Sideloadly v0.72: UI inspected read-only; custom entitlement input exists, but official documentation limits the custom-entitlement feature to Developer Program/Patreon. Preservation/automatic group provisioning with the existing free account remains untested.
+- Signed-IPA structural checker: 8 local regression tests passed. This is not Apple CMS/signature trust validation.
+- Continuous OCR mailbox branch exists already; runtime IPC/PiP delivery is unverified.
+- No new Phase 4 runtime IPA built: waiting for a legitimate provisioning route and actual registered group ID.
+- No basic/PiP/standalone runtime source modified during this provisioning preparation.
+
+See [Thai Phase 4 steps and limitations](PHASE4-TH.md).
+
+## AltStore Live provisioning-test preparation
+
+- User verified: AltStore installed on iPhone, My Apps opens, both prior Lazy Translator apps still launch.
+- New separate LazyTranslatorLive target requests group registration through the signer's normal provisioning flow. Group registration, host/extension container access and live OCR-to-PiP are still UNVERIFIED.
+- CI uses an explicitly labeled ad-hoc entitlement request for Live, with no Apple credentials/certificates. Existing basic and standalone configurations remain unchanged.
+- Installation gate: three existing sideloaded apps may fill the free-device limit. No app is deactivated/deleted/replaced automatically; user must choose a test slot or another device first.

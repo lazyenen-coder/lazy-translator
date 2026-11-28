@@ -97,7 +97,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
             }
             do {
                 if control.suppressCapture { state = "Beta foreground: OCR suppressed to avoid self-reading" }
-                try mailbox.send(OCRPacket(session: session, updated: Date(), state: state,
+                try mailbox.send(OCRPacket(session: session, updated: Date(), groupIdentifier: mailbox.groupIdentifier, state: state,
                     text: engine.text, attempts: engine.attempts,
                     completed: engine.completed, failures: engine.failures,
                     chineseFrames: engine.samples.qualifyingFrames, retainedSamples: engine.samples.samples.count,

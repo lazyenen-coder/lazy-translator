@@ -10,6 +10,7 @@ struct OCRControl: Codable {
 struct OCRPacket: Codable {
     let session: UUID
     let updated: Date
+    let groupIdentifier: String
     let state: String
     let text: String
     let attempts: Int
@@ -26,11 +27,20 @@ struct OCRPacket: Codable {
 // A single bounded latest-text file replaces the previous one; no history.
 final class OCRMailbox {
     let directory: URL
+    let groupIdentifier: String
     init?() {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "OCRAppGroupIdentifier") as? String,
-              group.hasPrefix("group."), !group.contains("$("),
-              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
-        else { return nil }
+        guard let requested = Bundle.main.object(forInfoDictionaryKey: "OCRAppGroupIdentifier") as? String,
+              requested.hasPrefix("group."), !requested.contains("$(") else { return nil }
+        let group: String
+        if Bundle.main.object(forInfoDictionaryKey: "OCRResolveProvisionedGroup") as? Bool == true {
+            guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+                  let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 2_000_000,
+                  let data = try? Data(contentsOf: url), let profile = ProvisionedGroup.decodeProfile(data),
+                  let resolved = ProvisionedGroup.resolve(requested: requested, profile: profile) else { return nil }
+            group = resolved
+        } else { group = requested }
+        guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+        groupIdentifier = group
         directory = root.appendingPathComponent("LazyTranslatorOCR", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -1,5 +1,7 @@
 # Lazy Translator — Phase 3 Beta
 
+Phase 4 now has a separate AltStore Live provisioning-test build; see [AltStore Live Thai steps](docs/ALTSTORE-LIVE-TH.md). It is an ad-hoc entitlement request, NOT a provisioned IPA. Installing AltStore and keeping both previous apps working is user-verified. Live group provisioning/IPC still requires device verification. Phase 4 is gated on real App Group provisioning. See [Thai provisioning findings and next steps](docs/PHASE4-TH.md). No live IPC IPA is claimed ready; basic PiP and standalone OCR remain unchanged.
+
 **Beta 0.3.1 diagnostics:** [Thai test guide](docs/OCR-DIAGNOSTICS-TH.md). Retains up to six distinct Chinese samples in RAM, reports Vision execution separately from Han recognition evidence, and does not replace valid Chinese with a final numeric-only frame. System error-dialog timing is not controlled by this app. The previous iPhone result (`attempts=19`, final `28`) did not establish successful Chinese recognition.
 
 Independent native Swift/SwiftUI iOS 16+ project developed from Windows. The basic Phase 1 PiP app remains unchanged. The experimental target is now **Lazy Translator Beta**, with Chinese Vision OCR inside the Broadcast Extension. No translation, image storage, image upload or backend.

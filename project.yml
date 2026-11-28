@@ -72,6 +72,58 @@ targets:
           NSExtensionPrincipalClass: '$(PRODUCT_MODULE_NAME).SampleHandler'
           NSExtensionAttributes:
             RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+  LazyTranslatorLive:
+    type: application
+    platform: iOS
+    sources: [Sources/Beta, Sources/Shared, Sources/OCRCore]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live
+        PRODUCT_NAME: LazyTranslatorLive
+        MARKETING_VERSION: '0.4.0'
+        CURRENT_PROJECT_VERSION: '5'
+    info:
+      path: Config/Live-Info.plist
+      properties:
+        CFBundleDisplayName: Lazy Translator Live
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+        OCRAppGroupIdentifier: group.org.lazyenen.lazytranslator.live
+        OCRResolveProvisionedGroup: true
+    entitlements:
+      path: Config/Live-Entitlements.plist
+      properties:
+        com.apple.security.application-groups: [group.org.lazyenen.lazytranslator.live]
+    dependencies:
+      - target: LiveBroadcast
+        embed: true
+  LiveBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Sources/BroadcastUpload, Sources/Shared, Sources/OCRCore]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live.broadcast
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: '0.4.0'
+        CURRENT_PROJECT_VERSION: '5'
+    info:
+      path: Config/LiveBroadcast-Info.plist
+      properties:
+        CFBundleDisplayName: Lazy Translator Live OCR
+        OCRAppGroupIdentifier: group.org.lazyenen.lazytranslator.live
+        OCRResolveProvisionedGroup: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: '$(PRODUCT_MODULE_NAME).SampleHandler'
+          NSExtensionAttributes:
+            RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    entitlements:
+      path: Config/LiveBroadcast-Entitlements.plist
+      properties:
+        com.apple.security.application-groups: [group.org.lazyenen.lazytranslator.live]
 schemes:
   LazyTranslator:
     build:
@@ -81,3 +133,7 @@ schemes:
     build:
       targets:
         LazyTranslatorExperimental: all
+  LazyTranslatorLive:
+    build:
+      targets:
+        LazyTranslatorLive: all

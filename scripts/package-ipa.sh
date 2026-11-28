@@ -2,7 +2,7 @@
 set -euo pipefail
 scheme="${1:?Pass LazyTranslator or LazyTranslatorExperimental}"
 case "$scheme" in
-  LazyTranslator|LazyTranslatorExperimental) ;;
+  LazyTranslator|LazyTranslatorExperimental|LazyTranslatorLive) ;;
   *) echo 'Unknown scheme' >&2; exit 1 ;;
 esac
 app="build/Build/Products/Release-iphoneos/$scheme.app"
@@ -14,6 +14,8 @@ mkdir -p "$package_dir/Payload"
 ditto "$app" "$package_dir/Payload/$scheme.app"
 if [[ "$scheme" == LazyTranslator ]]; then
   test ! -d "$app/PlugIns"
+elif [[ "$scheme" == LazyTranslatorLive ]]; then
+  test -d "$app/PlugIns/LiveBroadcast.appex"
 else
   test -d "$app/PlugIns/BroadcastUpload.appex"
   /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' \
