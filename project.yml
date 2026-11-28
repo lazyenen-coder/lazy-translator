@@ -46,6 +46,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental
         PRODUCT_NAME: LazyTranslatorExperimental
+        MARKETING_VERSION: '0.3.1'
+        CURRENT_PROJECT_VERSION: '4'
     dependencies:
       - target: BroadcastUpload
         embed: true
@@ -56,6 +58,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental.broadcast
+        MARKETING_VERSION: '0.3.1'
+        CURRENT_PROJECT_VERSION: '4'
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
     info:

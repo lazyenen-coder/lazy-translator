@@ -13,6 +13,10 @@ struct OCRPacket: Codable {
     let state: String
     let text: String
     let attempts: Int
+    let completed: Int
+    let failures: Int
+    let chineseFrames: Int
+    let retainedSamples: Int
     let unchangedFrames: Int
     let revisions: Int
     let languages: [String]

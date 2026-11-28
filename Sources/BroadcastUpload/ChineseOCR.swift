@@ -9,6 +9,12 @@ final class ChineseOCR {
     private var lastDigest: Data?
     private(set) var languages: [String] = []
     private(set) var attempts = 0
+    private(set) var completed = 0
+    private(set) var failures = 0
+    private(set) var maximumRequestSeconds: Double = 0
+    private(set) var samples = ChineseSampleBank()
+    private(set) var frameStatus = "No OCR request completed yet"
+    private let started = ProcessInfo.processInfo.systemUptime
     private(set) var unchangedFrames = 0
     private(set) var revisions = 0
     private(set) var text = ""
@@ -44,16 +50,53 @@ final class ChineseOCR {
         let digest = Data(SHA256.hash(data: bytes as Data))
         if digest == lastDigest { unchangedFrames += 1; return }
         attempts += 1
-        try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
+        let requestStarted = ProcessInfo.processInfo.systemUptime
+        do {
+            try VNImageRequestHandler(cgImage: image, orientation: .up).perform([request])
+            completed += 1
+        } catch {
+            failures += 1
+            maximumRequestSeconds = max(maximumRequestSeconds, ProcessInfo.processInfo.systemUptime - requestStarted)
+            throw error
+        }
+        maximumRequestSeconds = max(maximumRequestSeconds, ProcessInfo.processInfo.systemUptime - requestStarted)
         lastDigest = digest
-        let lines = (request.results ?? []).compactMap { observation -> OCRLine? in
+        let candidates = (request.results ?? []).compactMap { observation -> (OCRLine, Float)? in
             guard let candidate = observation.topCandidates(1).first, candidate.confidence >= 0.25 else { return nil }
-            return OCRLine(text: candidate.string, box: observation.boundingBox)
+            return (OCRLine(text: candidate.string, box: observation.boundingBox), candidate.confidence)
         }
-        let output = String(OCRLayout.paragraphs(lines).prefix(6000))
-        if output != text {
-            text = output
-            revisions += 1
+        let chinese = candidates.filter { ChineseSampleBank.hanCount($0.0.text) > 0 }
+        let count = chinese.reduce(0) { $0 + ChineseSampleBank.hanCount($1.0.text) }
+        let weightedConfidence = chinese.reduce(Float(0)) {
+            $0 + Float(ChineseSampleBank.hanCount($1.0.text)) * $1.1
+        } / Float(max(1, count))
+        let output = String(OCRLayout.paragraphs(chinese.map { $0.0 }).prefix(6000))
+        if samples.consider(text: output, confidence: weightedConfidence,
+                            seconds: Int(ProcessInfo.processInfo.systemUptime - started)) {
+            frameStatus = "Chinese candidate retained (accuracy unverified)"
+            if output != text { text = output; revisions += 1 }
+        } else {
+            frameStatus = count > 0 ? "Only short/low-quality Han candidates; earlier Chinese retained" :
+                "No Chinese in latest frame; earlier Chinese retained"
         }
+    }
+
+    func diagnostic(elapsed: Double) -> String {
+        let vision = completed > 0 ? (failures == 0 ? "PASS" : "PARTIAL") : (failures > 0 ? "FAIL" : "NOT_RUN")
+        let chinese = samples.samples.isEmpty ? "NOT_CONFIRMED" : "HAN_SAMPLES_FOUND"
+        let utc = ISO8601DateFormatter().string(from: Date())
+        let header = """
+        OCR_PROBE_DONE
+        Vision=\(vision) completed=\(completed)/\(attempts) errors=\(failures)
+        Chinese=\(chinese) hanFrames=\(samples.hanCandidateFrames) qualified=\(samples.qualifyingFrames) kept=\(samples.samples.count)
+        languages=zh-Hans+zh-Hant (enabled)
+        skipped=\(unchangedFrames) changes=\(revisions) elapsed=\(Int(elapsed))s maxOCR=\(String(format: "%.1f", maximumRequestSeconds))s
+        finishRequested=\(utc)
+        No IPC. iOS controls popup timing.
+        """
+        if samples.samples.isEmpty {
+            return header + "\nNo qualifying Chinese sample (>=4 Han, confidence>=0.35). Languages enabled do not prove recognition."
+        }
+        return header + "\n" + samples.diagnosticSamples()
     }
 }

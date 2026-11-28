@@ -1,5 +1,7 @@
 # Lazy Translator — Phase 3 Beta
 
+**Beta 0.3.1 diagnostics:** [Thai test guide](docs/OCR-DIAGNOSTICS-TH.md). Retains up to six distinct Chinese samples in RAM, reports Vision execution separately from Han recognition evidence, and does not replace valid Chinese with a final numeric-only frame. System error-dialog timing is not controlled by this app. The previous iPhone result (`attempts=19`, final `28`) did not establish successful Chinese recognition.
+
 Independent native Swift/SwiftUI iOS 16+ project developed from Windows. The basic Phase 1 PiP app remains unchanged. The experimental target is now **Lazy Translator Beta**, with Chinese Vision OCR inside the Broadcast Extension. No translation, image storage, image upload or backend.
 
 **Read [Phase 3 Thai testing instructions](docs/PHASE3-TH.md) first.** Default Beta is a 20-second standalone OCR diagnostic and cannot deliver live text to PiP without a provisioned App Group. Optional App Groups are an explicit manual workflow input, never assumed available with free signing.

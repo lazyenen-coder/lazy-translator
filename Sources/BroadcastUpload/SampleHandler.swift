@@ -13,10 +13,11 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var mailbox: OCRMailbox?
     private var session = UUID()
     private var timer: DispatchSourceTimer?
-    private var started = Date()
+    private var started = DispatchTime.now().uptimeNanoseconds
     private var state = "Starting"
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
+        started = DispatchTime.now().uptimeNanoseconds
         gate.lock()
         active = true
         nextFrame = 0
@@ -39,7 +40,6 @@ final class SampleHandler: RPBroadcastSampleHandler {
                     }
                     self.session = control.session
                 }
-                self.started = Date()
                 self.state = "OCR running · top 48% only"
                 self.logger.notice("OCR started; 1 fps maximum, local Vision, no image persistence.")
                 let timer = DispatchSource.makeTimerSource(queue: self.queue)
@@ -78,7 +78,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
             autoreleasepool {
                 do {
                     try engine.recognize(buffer, orientation: orientation)
-                    self.state = "OCR running · top 48% only"
+                    self.state = engine.frameStatus
                 } catch {
                     self.state = "OCR request failed: \(error.localizedDescription)"
                     self.logger.error("Vision request failed; no text or pixel data logged.")
@@ -98,14 +98,18 @@ final class SampleHandler: RPBroadcastSampleHandler {
             do {
                 if control.suppressCapture { state = "Beta foreground: OCR suppressed to avoid self-reading" }
                 try mailbox.send(OCRPacket(session: session, updated: Date(), state: state,
-                    text: engine.text, attempts: engine.attempts, unchangedFrames: engine.unchangedFrames,
-                    revisions: engine.revisions, languages: engine.languages))
+                    text: engine.text, attempts: engine.attempts,
+                    completed: engine.completed, failures: engine.failures,
+                    chineseFrames: engine.samples.qualifyingFrames, retainedSamples: engine.samples.samples.count,
+                    unchangedFrames: engine.unchangedFrames, revisions: engine.revisions, languages: engine.languages))
             } catch { end("IPC_WRITE_FAILED: shared text mailbox unavailable.") }
-        } else if Date().timeIntervalSince(started) >= 20 {
-            // Standalone fallback is an explicit test mode, never a claim of live IPC.
-            // Text only in a local system diagnostic; never puts an image on disk.
-            let excerpt = String(engine.text.prefix(500))
-            end("OCR_PROBE_DONE: attempts=\(engine.attempts), skipped=\(engine.unchangedFrames), changes=\(engine.revisions), zh-Hans+zh-Hant. No IPC configured.\n\(excerpt)")
+        } else if Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000_000 >= 20 {
+            let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000_000
+            // Final report uses bounded, ranked Chinese history in RAM, never the last raw frame.
+            let completed = engine.completed
+            let chinese = engine.samples.samples.count
+            self.logger.notice("OCR_FINISH_REQUESTED elapsed=\(elapsed, privacy: .public) completed=\(completed, privacy: .public) keptChinese=\(chinese, privacy: .public). System UI timing is not controlled by this extension.")
+            end(engine.diagnostic(elapsed: elapsed))
         }
     }
 

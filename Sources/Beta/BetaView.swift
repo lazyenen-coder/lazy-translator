@@ -25,7 +25,7 @@ struct BetaView: View {
                 if !model.text.isEmpty { Text(model.text).textSelection(.enabled) }
                 Divider()
                 Button("Test Beta PiP display (synthetic)") { model.testDisplay() }
-                Text("No App Group build: OCR runs for 20 seconds and stops with a local text diagnostic. PiP cannot receive live OCR in this mode.")
+                Text("No App Group build: a 20-second OCR test retains the best Chinese samples in RAM. Numbers cannot replace them. The system diagnostic may appear after switching apps; its timing is controlled by iOS. No live OCR delivery to PiP in this mode.")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(20)
         }.background(Color.black)

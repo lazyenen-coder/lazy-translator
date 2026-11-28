@@ -23,6 +23,10 @@ For every device attempt record date, Git commit, scheme, device model, iOS vers
 | macOS OCR layout unit tests | Pending CI | See current Actions run |
 | Phase 3 Beta build/package | Pending CI | See current Actions run |
 | Chinese Vision OCR on device | Unverified | Must test zh-Hans and zh-Hant |
+| Prior Phase 3 OCR execution | User-reported attempts=19, changes=14, skipped=0 | Diagnostic showed final text 28 after app switch; completed/failed were not measured separately |
+| Prior Phase 3 Chinese recognition | NOT confirmed | Enabled Chinese languages and a numeric result do not prove Chinese OCR |
+| Beta 0.3.1 RAM Chinese sample retention | Pending new CI/device test | Regression tests cover numbers, English, duplicates, quality gate and bounded retention |
+| System diagnostic presentation timing | Unresolved on device | Added elapsed/maxOCR/finishRequested and count-only OSLog; see OCR-DIAGNOSTICS-TH.md |
 | Ordering/paragraphs, static-frame skipping, resource use | Unverified | Real-device test required |
 | Free-account App Group provisioning | Unknown | No group ID supplied |
 | Extension-to-host text delivery | Unverified | Requires provisioned optional App Group build |

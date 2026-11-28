@@ -57,7 +57,7 @@ final class BetaModel: ObservableObject {
         }
         lastPacket = packet.updated
         status = "\(packet.state) · extension packet received"
-        statistics = "OCR \(packet.attempts) · identical frames skipped \(packet.unchangedFrames) · text changes \(packet.revisions)"
+        statistics = "Vision completed \(packet.completed)/\(packet.attempts), errors \(packet.failures) · Chinese frames \(packet.chineseFrames), retained samples \(packet.retainedSamples) · identical skipped \(packet.unchangedFrames) · Chinese changes \(packet.revisions)"
         text = packet.text
         pip.displayText = packet.text.isEmpty ? "NO TEXT IN CAPTURE AREA" : packet.text
     }
