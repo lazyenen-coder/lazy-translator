@@ -66,3 +66,8 @@ See [Thai Phase 4 steps and limitations](PHASE4-TH.md).
 
 - User screenshot shows Douban image and Thai overlays inside PiP. This confirms an observed visual result, not continuous visual operation, translation accuracy or resource use.
 - User reported bottom comments cannot be scrolled into the top crop. Live 0.5.1 adds session-fixed bottom 48% capture, requiring PiP in the opposite top half. New bottom-region device test pending.
+
+## Live 0.6.0 display changes
+
+- New large Thai subtitle mode, font slider, automatic long-text paging, refreshed Live UI and alternate icons: device verification pending. Original overlay mode and custom region remain available.
+- CI subtitle selection tests check current-frame-only translations and reading order; icon check examines compiled Info.plist and Assets.car, not device switching.

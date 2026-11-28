@@ -8,6 +8,10 @@ struct BetaView: View {
     @State private var editingCaptureBox = false
     #endif
     var body: some View {
+        #if VISUAL_TRANSLATION
+        LiveDashboard(model: model)
+            .onChange(of: scenePhase) { model.setForeground($0 == .active) }
+        #else
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Lazy Translator Beta").font(.largeTitle.bold())
@@ -72,6 +76,7 @@ struct BetaView: View {
                 CaptureBoxEditor(draft: model.captureBox) { model.saveCaptureBox($0) }
             }
             #endif
+        #endif
     }
 }
 

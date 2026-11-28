@@ -3,7 +3,23 @@ import ImageIO
 import Combine
 import Translation
 
+enum PiPDisplayMode: String, CaseIterable { case overlay, subtitles }
+
 final class VisualOverlayEngine: ObservableObject {
+    @Published var displayMode: PiPDisplayMode = PiPDisplayMode(rawValue: UserDefaults.standard.string(forKey: "pipDisplayMode") ?? "") ?? .overlay {
+        didSet { UserDefaults.standard.set(displayMode.rawValue, forKey: "pipDisplayMode"); render() }
+    }
+    @Published var subtitleFontSize: Double = {
+        let value = UserDefaults.standard.double(forKey: "subtitleFontSize")
+        return value.isFinite && (40...100).contains(value) ? value : 64
+    }() {
+        didSet { UserDefaults.standard.set(subtitleFontSize, forKey: "subtitleFontSize"); render() }
+    }
+    private var subtitlePages: [String] = []
+    private var subtitleIdentity = ""
+    private var subtitlePage = 0
+    private var pageChanged = Date()
+
     @Published var status = "No image frames received yet."
     @Published private(set) var translationStatus = "Prepare Chinese → Thai languages before starting capture."
     @Published private(set) var languagesReady = false
@@ -32,11 +48,19 @@ final class VisualOverlayEngine: ObservableObject {
         server.stop()
         packet = nil; sourceImage = nil; translations.removeAll(); failures.removeAll()
         receivedFrames = 0; translatedBlocks = 0
+        subtitlePages = []; subtitleIdentity = ""; subtitlePage = 0
         onRendered?(nil)
     }
     func expireIfNeeded() {
+        if displayMode == .subtitles, subtitlePages.count > 1, Date().timeIntervalSince(pageChanged) >= 4 {
+            subtitlePage = (subtitlePage + 1) % subtitlePages.count
+            pageChanged = Date()
+            render()
+        }
         if let packet, Date().timeIntervalSince(packet.captured) > 8 {
-            self.packet = nil; sourceImage = nil; onRendered?(nil)
+            self.packet = nil; sourceImage = nil
+            subtitlePages = []; subtitleIdentity = ""; subtitlePage = 0
+            if displayMode == .subtitles { render() } else { onRendered?(nil) }
             status = "Image stream stale · no screenshot displayed"
         }
     }
@@ -54,7 +78,22 @@ final class VisualOverlayEngine: ObservableObject {
         render()
     }
     private func render() {
-        guard let packet, let image = sourceImage else { return }
+        if displayMode == .subtitles {
+            let text = packet.map { SubtitleContent.text(blocks: $0.blocks, translations: translations) } ?? ""
+            let identity = "\(subtitleFontSize):\(text)"
+            if subtitleIdentity != identity {
+                subtitleIdentity = identity
+                subtitlePages = SubtitleRenderer.pages(text: text, fontSize: CGFloat(subtitleFontSize))
+                subtitlePage = 0; pageChanged = Date()
+            }
+            let placeholder = subtitlePages.isEmpty
+            let message = placeholder ? (languagesReady ? "รอคำแปลจากพื้นที่ที่เลือก…" : "เตรียมภาษาจีน → ไทยในแอปก่อน") : subtitlePages[subtitlePage]
+            translatedBlocks = packet?.blocks.filter { translations[$0.text] != nil }.count ?? 0
+            onRendered?(SubtitleRenderer.image(text: message, fontSize: CGFloat(subtitleFontSize), page: subtitlePage, count: subtitlePages.count, placeholder: placeholder))
+            status = "ซับไทย · \(translatedBlocks) บรรทัดแปลแล้ว · ภาพ \(receivedFrames)"
+            return
+        }
+        guard let packet, let image = sourceImage else { onRendered?(nil); return }
         let size = CGSize(width: CGFloat(image.width), height: CGFloat(image.height))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1; format.opaque = true

@@ -52,6 +52,9 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' build
+      - name: Check Live icon declarations
+        if: matrix.scheme == 'LazyTranslatorLive'
+        run: python3 scripts/check-live-icons.py build/Build/Products/Release-iphoneos/LazyTranslatorLive.app
       - name: Prepare Live entitlement request for AltStore (ad-hoc only)
         if: matrix.scheme == 'LazyTranslatorLive'
         run: bash scripts/prepare-live-ipa.sh
@@ -63,6 +66,16 @@ jobs:
           if [[ "$SCHEME" == LazyTranslatorLive ]]; then
             mv dist/LazyTranslatorLive-unsigned.ipa dist/LazyTranslatorLive-adhoc-provisioning-test.ipa
           fi
+      - name: Smoke-test Live screen in iPhone simulator
+        if: matrix.scheme == 'LazyTranslatorLive'
+        run: bash scripts/preview-live-ui.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.scheme == 'LazyTranslatorLive'
+        with:
+          name: Live-UI-preview
+          path: build-ui/live-home.png
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.scheme == 'LazyTranslatorLive' && 'LazyTranslatorLive-provisioning-test' || format('{0}-unsigned{1}', matrix.scheme, matrix.scheme == 'LazyTranslatorExperimental' && inputs.app_group_id != '' && '-AppGroups' || '') }}
