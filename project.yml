@@ -1,0 +1,69 @@
+name: LazyTranslator
+options:
+  minimumXcodeGenVersion: 2.44.0
+  deploymentTarget:
+    iOS: '16.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    MARKETING_VERSION: '0.1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targetTemplates:
+  App:
+    type: application
+    platform: iOS
+    sources: [Sources/App]
+    info:
+      path: Config/App-Info.plist
+      properties:
+        CFBundleDisplayName: Lazy Translator
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator
+        PRODUCT_NAME: LazyTranslator
+targets:
+  LazyTranslator:
+    templates: [App]
+  LazyTranslatorExperimental:
+    templates: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental
+        PRODUCT_NAME: LazyTranslatorExperimental
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) EXPERIMENTAL_BROADCAST'
+    dependencies:
+      - target: BroadcastUpload
+        embed: true
+  BroadcastUpload:
+    type: app-extension
+    platform: iOS
+    sources: [Sources/BroadcastUpload]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental.broadcast
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Config/Broadcast-Info.plist
+      properties:
+        CFBundleDisplayName: Lazy Translator Frame Probe
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: '$(PRODUCT_MODULE_NAME).SampleHandler'
+          NSExtensionAttributes:
+            RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+schemes:
+  LazyTranslator:
+    build:
+      targets:
+        LazyTranslator: all
+  LazyTranslatorExperimental:
+    build:
+      targets:
+        LazyTranslatorExperimental: all

@@ -1,0 +1,44 @@
+name: Build unsigned iOS IPA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [LazyTranslator, LazyTranslatorExperimental]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate project
+        run: |
+          xcodebuild -version
+          xcodegen --version
+          xcodegen generate --spec project.yml
+      - name: Build for physical iOS device without signing
+        env:
+          SCHEME: ${{ matrix.scheme }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project LazyTranslator.xcodeproj -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' build
+      - name: Package and check unsigned IPA
+        env:
+          SCHEME: ${{ matrix.scheme }}
+        run: bash scripts/package-ipa.sh "$SCHEME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scheme }}-unsigned
+          path: dist/*-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
