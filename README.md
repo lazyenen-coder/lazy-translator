@@ -1,13 +1,17 @@
-# Lazy Translator — Phase 1
+# Lazy Translator — Phase 3 Beta
 
-Independent native Swift/SwiftUI iOS 16+ experiment, developed from Windows. Dark UI and a PiP sample video. No OCR, translation engine, networking, credentials, image storage or upload. The app does not use a backend. GitHub hosts source/builds only; Sideloadly and Apple provisioning require their normal authentication/network access.
+Independent native Swift/SwiftUI iOS 16+ project developed from Windows. The basic Phase 1 PiP app remains unchanged. The experimental target is now **Lazy Translator Beta**, with Chinese Vision OCR inside the Broadcast Extension. No translation, image storage, image upload or backend.
+
+**Read [Phase 3 Thai testing instructions](docs/PHASE3-TH.md) first.** Default Beta is a 20-second standalone OCR diagnostic and cannot deliver live text to PiP without a provisioned App Group. Optional App Groups are an explicit manual workflow input, never assumed available with free signing.
+
+User-reported device verification: basic PiP passed above Douban including resizing/repositioning and background frame updates; the previous ReplayKit probe passed with 30 valid screen frames using free Apple Account signing and Sideloadly v0.72. New Phase 3 OCR/IPC/Beta PiP behavior remains unverified on hardware. The earlier Phase 1 build and IPA packaging passed GitHub Actions; consult each new Actions run for current compilation results.
 
 ## Build variants
 
 | Scheme | Purpose | Embedded extension | App Groups |
 | --- | --- | --- | --- |
 | `LazyTranslator` | Initial free-account sideload and synthetic PiP test | None | None |
-| `LazyTranslatorExperimental` | Same UI plus system ReplayKit picker | `BroadcastUpload` | None |
+| `LazyTranslatorExperimental` | Beta Chinese OCR + PiP test UI | `BroadcastUpload` | Off by default; explicit opt-in overlay |
 
 `project.yml` is the source of truth. XcodeGen generates `LazyTranslator.xcodeproj` and Info.plists. The app display name is **Lazy Translator**. Both apps use the background audio mode needed for PiP and a playback audio session; they do not capture microphone/camera or play a silent audio track. PiP uses `AVSampleBufferDisplayLayer`, a host-clock timebase, Core Video buffers and `AVPictureInPictureSampleBufferPlaybackDelegate`. Fixed Chinese/Thai text plus a changing frame counter are rendered at 5 fps. Background continuation and PiP eligibility require real-device testing.
 
@@ -33,19 +37,19 @@ The experimental app has a different bundle ID so both variants can be installed
 7. Trust the developer profile under **Settings → General → VPN & Device Management**, if requested. On iOS 16+, enable **Settings → Privacy & Security → Developer Mode** when required, restart and confirm. Labels may vary by iOS version.
 8. Open the app and complete the device checklist below. Free-account signatures generally expire after **7 days**; re-sign/reinstall or configure Sideloadly refresh. Keep the same bundle IDs when refreshing.
 
-Xcode/XcodeGen cannot build an iOS app natively on Windows. No Mac is needed locally for this workflow, but Apple SDK compilation happens on GitHub's macOS runner. Use a public repository with eligible free standard-runner usage, or stay within your account's included private-repository allowance. Check your GitHub Actions billing settings; this project requires no paid runner, subscription or service. The workflow has not been remotely run by the project generator.
+Xcode/XcodeGen cannot build an iOS app natively on Windows. No Mac is needed locally for this workflow, but Apple SDK compilation happens on GitHub's macOS runner. Use a public repository with eligible free standard-runner usage, or stay within your account's included private-repository allowance. Check your GitHub Actions billing settings; this project requires no paid runner, subscription or service. Phase 1 CI has passed; Phase 3 status is recorded per Actions run.
 
 ## Free Apple account and entitlements
 
 Build success does not prove that a Personal Team can provision, Sideloadly can sign, or iOS can run an extension. Free provisioning has expiration and app/App-ID limits; multiple variants and an extension consume additional identifiers. App Store/TestFlight distribution is outside free Personal Team use.
 
-App Groups are **optional and deliberately unused** here. The frame probe runs entirely inside the extension and has no host communication. There are no group entitlements to remove and no shared container to configure. Do not assume a free account/signer supports every capability: consult Apple's current [capability matrix](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) and the actual provisioning result. In particular, Xcode Personal Team support and a third-party signer's support can differ. This phase does not claim App Groups are universally unavailable to free accounts.
+App Groups are **optional and unused in the default build**. The Phase 3 optional overlay is described in docs/PHASE3-TH.md; the following paragraph describes the original Phase 1 probe. The frame probe runs entirely inside the extension and has no host communication. There are no group entitlements to remove and no shared container to configure. Do not assume a free account/signer supports every capability: consult Apple's current [capability matrix](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) and the actual provisioning result. In particular, Xcode Personal Team support and a third-party signer's support can differ. This phase does not claim App Groups are universally unavailable to free accounts.
 
-If a later phase adds App Groups, explicitly add `com.apple.security.application-groups` to entitlement files for **both** host and extension, use the same provisioned group identifier, and reference both files using `CODE_SIGN_ENTITLEMENTS`. Verify the final signed app and extension entitlements/profiles. If provisioning rejects the capability, report the error and leave that feature unverified. Do not strip entitlements to make a feature appear to work. Selecting this phase's basic variant is an explicit build choice, not an entitlement workaround.
+For the explicit Phase 3 App Groups variant (see the Thai guide), explicitly add `com.apple.security.application-groups` to entitlement files for **both** host and extension, use the same provisioned group identifier, and reference both files using `CODE_SIGN_ENTITLEMENTS`. Verify the final signed app and extension entitlements/profiles. If provisioning rejects the capability, report the error and leave that feature unverified. Do not strip entitlements to make a feature appear to work. Selecting this phase's basic variant is an explicit build choice, not an entitlement workaround.
 
 ## Real-device checks and ReplayKit diagnosis
 
-Current status: source/configuration authored on Windows; **no Xcode compilation, signing, installation or real-device behavior has been verified**. Update `docs/DEVICE-RESULTS.md` with actual results. A green CI run proves compilation and IPA packaging for that run only.
+Historical Phase 1 procedure below. Basic PiP and the former frame probe are now user-verified on iPhone. For the new Beta use docs/PHASE3-TH.md; Phase 3 live OCR and IPC remain device-unverified. A green CI run proves compilation/packaging only.
 
 1. Install the basic IPA. Confirm dark UI and readable `你好`, `nǐ hǎo`, `สวัสดี` in the inline video with a changing counter.
 2. Wait for `Ready for PiP`, tap Start PiP, then go Home and open another app. Verify the floating video, Thai/Chinese glyphs and changing counter for at least 30 seconds. Test PiP pause/resume, close, return-to-app and repeated starts. Check portrait/landscape and interruptions. Record iOS/device and exact failures. If eligibility never becomes ready, check device PiP support and **Settings → General → Picture in Picture**, relaunch, and record the result. Synthetic sample-buffer PiP must be treated as experimental until observed on hardware.

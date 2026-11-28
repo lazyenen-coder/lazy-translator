@@ -1,0 +1,54 @@
+import Foundation
+
+struct OCRControl: Codable {
+    let session: UUID
+    var running: Bool
+    var updated: Date
+}
+
+struct OCRPacket: Codable {
+    let session: UUID
+    let updated: Date
+    let state: String
+    let text: String
+    let attempts: Int
+    let unchangedFrames: Int
+    let revisions: Int
+    let languages: [String]
+}
+
+// Optional, provisioned App Group only. Never transports or persists pixels.
+// A single bounded latest-text file replaces the previous one; no history.
+final class OCRMailbox {
+    let directory: URL
+    init?() {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "OCRAppGroupIdentifier") as? String,
+              group.hasPrefix("group."), !group.contains("$("),
+              let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        else { return nil }
+        directory = root.appendingPathComponent("LazyTranslatorOCR", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            var excluded = directory
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try excluded.setResourceValues(values)
+        } catch { return nil }
+    }
+    private func read<T: Decodable>(_ type: T.Type, name: String) -> T? {
+        let url = directory.appendingPathComponent(name)
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size < 65536, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+    private func write<T: Encodable>(_ value: T, name: String) throws {
+        let data = try JSONEncoder().encode(value)
+        guard data.count < 65536 else { throw CocoaError(.fileWriteOutOfSpace) }
+        try data.write(to: directory.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUnlessOpen])
+    }
+    func control() -> OCRControl? { read(OCRControl.self, name: "control.json") }
+    func packet() -> OCRPacket? { read(OCRPacket.self, name: "latest-text.json") }
+    func send(_ control: OCRControl) throws { try write(control, name: "control.json") }
+    func send(_ packet: OCRPacket) throws { try write(packet, name: "latest-text.json") }
+    func clearText() { try? FileManager.default.removeItem(at: directory.appendingPathComponent("latest-text.json")) }
+}

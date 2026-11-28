@@ -4,6 +4,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      app_group_id:
+        description: 'Optional provisioned group.* ID for BOTH Beta and extension; blank = no App Groups'
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
 jobs:
@@ -16,13 +22,25 @@ jobs:
         scheme: [LazyTranslator, LazyTranslatorExperimental]
     steps:
       - uses: actions/checkout@v4
+      - name: Test Chinese text layout logic
+        if: matrix.scheme == 'LazyTranslatorExperimental'
+        run: swift test
       - name: Install XcodeGen
         run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: Generate project
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          APP_GROUP_ID: ${{ inputs.app_group_id }}
         run: |
+          set -euo pipefail
           xcodebuild -version
           xcodegen --version
-          xcodegen generate --spec project.yml
+          if [[ "$SCHEME" == LazyTranslatorExperimental && -n "$APP_GROUP_ID" ]]; then
+            python3 scripts/configure-app-groups.py
+            xcodegen generate --spec project.appgroups.generated.json
+          else
+            xcodegen generate --spec project.yml
+          fi
       - name: Build for physical iOS device without signing
         env:
           SCHEME: ${{ matrix.scheme }}
@@ -38,7 +56,7 @@ jobs:
         run: bash scripts/package-ipa.sh "$SCHEME"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.scheme }}-unsigned
+          name: ${{ matrix.scheme }}-unsigned${{ matrix.scheme == 'LazyTranslatorExperimental' && inputs.app_group_id != '' && '-AppGroups' || '' }}
           path: dist/*-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

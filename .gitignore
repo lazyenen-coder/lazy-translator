@@ -8,3 +8,9 @@ Config/*-Info.plist
 *.mobileprovision
 *.p12
 xcuserdata/
+
+.build/
+.swiftpm/
+Config/*-Entitlements.plist
+project.appgroups.generated.json
+*-unsigned.zip

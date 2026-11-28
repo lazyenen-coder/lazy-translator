@@ -1,0 +1,86 @@
+import Foundation
+import Combine
+
+final class BetaModel: ObservableObject {
+    @Published private(set) var status = ""
+    @Published private(set) var text = ""
+    @Published private(set) var statistics = "No OCR packet received"
+    @Published private(set) var prepared = false
+    let pip = BetaPiPController()
+    private let mailbox = OCRMailbox()
+    private var control: OCRControl?
+    private var timer: Timer?
+    private var lastPacket: Date?
+    var hasMailbox: Bool { mailbox != nil }
+
+    init() {
+        let configured = Bundle.main.object(forInfoDictionaryKey: "OCRAppGroupIdentifier") as? String ?? ""
+        if mailbox != nil { status = "App Group container accessible in HOST only; extension delivery is unverified." }
+        else if !configured.isEmpty { status = "APP_GROUP_UNAVAILABLE. Configured entitlement/container failed. Do not strip entitlements." }
+        else { status = "Standalone OCR diagnostic: 20 seconds. No App Group; live text delivery to PiP is unavailable." }
+        pip.displayText = "WAITING FOR OCR\nKeep this window in the bottom half."
+        mailbox?.clearText()
+    }
+
+    func prepare() {
+        guard let mailbox else {
+            status = "Use Start screen OCR below. Standalone mode ends after 20 seconds with a local OCR text diagnostic."
+            return
+        }
+        stop()
+        control = OCRControl(session: UUID(), running: true, updated: Date())
+        text = ""
+        lastPacket = nil
+        prepared = true
+        status = "Prepared. Start PiP, place it below halfway, then Start screen OCR."
+        tick()
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        mailbox.clearText()
+    }
+
+    private func tick() {
+        guard var control, let mailbox else { return }
+        control.updated = Date()
+        do { try mailbox.send(control); self.control = control }
+        catch { status = "IPC control write failed: \(error.localizedDescription)"; return }
+        guard let packet = mailbox.packet(), packet.session == control.session,
+              abs(packet.updated.timeIntervalSinceNow) < 4 else {
+            if let lastPacket, Date().timeIntervalSince(lastPacket) > 4 {
+                status = "No fresh extension packet. OCR stopped, suspended, or IPC failed."
+                text = ""
+                pip.displayText = "OCR DISCONNECTED"
+            }
+            return
+        }
+        lastPacket = packet.updated
+        status = "\(packet.state) · extension packet received"
+        statistics = "OCR \(packet.attempts) · identical frames skipped \(packet.unchangedFrames) · text changes \(packet.revisions)"
+        text = packet.text
+        pip.displayText = packet.text.isEmpty ? "NO TEXT IN CAPTURE AREA" : packet.text
+    }
+
+    func stop() {
+        if var control, let mailbox {
+            control.running = false
+            control.updated = Date()
+            try? mailbox.send(control)
+            mailbox.clearText()
+        }
+        timer?.invalidate()
+        timer = nil
+        control = nil
+        prepared = false
+        text = ""
+        lastPacket = nil
+        pip.displayText = "OCR STOPPED"
+        status = hasMailbox ? "Stop requested. Verify the system capture indicator turns off." :
+            "Stop via the system broadcast panel or Control Center. No cross-process Stop channel is configured."
+    }
+    func testDisplay() {
+        pip.displayText = "本地显示测试\n繁體中文測試\n\nDISPLAY TEST ONLY — NOT LIVE OCR"
+        status = "Synthetic Beta PiP display test only; does not verify capture or IPC."
+    }
+    deinit { timer?.invalidate() }
+}

@@ -31,19 +31,28 @@ targets:
   LazyTranslator:
     templates: [App]
   LazyTranslatorExperimental:
-    templates: [App]
+    type: application
+    platform: iOS
+    sources: [Sources/Beta, Sources/Shared, Sources/OCRCore]
+    info:
+      path: Config/Beta-Info.plist
+      properties:
+        CFBundleDisplayName: Lazy Translator Beta
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+        OCRAppGroupIdentifier: ''
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental
         PRODUCT_NAME: LazyTranslatorExperimental
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) EXPERIMENTAL_BROADCAST'
     dependencies:
       - target: BroadcastUpload
         embed: true
   BroadcastUpload:
     type: app-extension
     platform: iOS
-    sources: [Sources/BroadcastUpload]
+    sources: [Sources/BroadcastUpload, Sources/Shared, Sources/OCRCore]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.lazytranslator.experimental.broadcast
@@ -52,7 +61,8 @@ targets:
     info:
       path: Config/Broadcast-Info.plist
       properties:
-        CFBundleDisplayName: Lazy Translator Frame Probe
+        CFBundleDisplayName: Lazy Translator Beta OCR
+        OCRAppGroupIdentifier: ''
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
           NSExtensionPrincipalClass: '$(PRODUCT_MODULE_NAME).SampleHandler'

@@ -1,0 +1,69 @@
+import SwiftUI
+import ReplayKit
+
+struct BetaView: View {
+    @StateObject private var model = BetaModel()
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Lazy Translator Beta").font(.largeTitle.bold())
+                Text("Chinese OCR · On device · No translation").foregroundStyle(.secondary)
+                BetaVideoControls(pip: model.pip)
+                Text("Capture area: TOP 48% only. Keep PiP entirely in the BOTTOM HALF, including after resizing. Stop capture before moving it.")
+                    .font(.callout.bold()).foregroundStyle(.orange)
+                Text(model.status).textSelection(.enabled)
+                if model.hasMailbox {
+                    Button("1. Prepare OCR session") { model.prepare() }.buttonStyle(.borderedProminent)
+                }
+                HStack {
+                    BetaBroadcastPicker().frame(width: 52, height: 52)
+                    Text("Start screen OCR / System Stop\nTap the system button, then Start Broadcast or Stop Broadcast.")
+                }
+                Button("Stop OCR and clear text") { model.stop() }.buttonStyle(.bordered)
+                Text(model.statistics).font(.caption.monospaced())
+                if !model.text.isEmpty { Text(model.text).textSelection(.enabled) }
+                Divider()
+                Button("Test Beta PiP display (synthetic)") { model.testDisplay() }
+                Text("No App Group build: OCR runs for 20 seconds and stops with a local text diagnostic. PiP cannot receive live OCR in this mode.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }.padding(20)
+        }.background(Color.black)
+    }
+}
+
+struct BetaVideoControls: View {
+    @ObservedObject var pip: BetaPiPController
+    var body: some View {
+        VStack(alignment: .leading) {
+            BetaVideoSurface(pip: pip).aspectRatio(16 / 9, contentMode: .fit)
+            Text(pip.status).font(.caption)
+            HStack {
+                Button("Start PiP") { pip.start() }.disabled(!pip.possible || pip.active)
+                Button("Stop PiP") { pip.stop() }.disabled(!pip.active)
+            }.buttonStyle(.borderedProminent)
+        }
+    }
+}
+struct BetaVideoSurface: UIViewRepresentable {
+    let pip: BetaPiPController
+    func makeUIView(context: Context) -> BetaSampleBufferView {
+        let view = BetaSampleBufferView()
+        pip.attach(to: view)
+        return view
+    }
+    func updateUIView(_ uiView: BetaSampleBufferView, context: Context) {}
+}
+struct BetaBroadcastPicker: UIViewRepresentable {
+    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
+        let view = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 52, height: 52))
+        // Discover the embedded extension ID instead of assuming the signer preserves a suffix.
+        if let plugins = Bundle.main.builtInPlugInsURL,
+           let items = try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil),
+           let bundle = items.filter({ $0.pathExtension == "appex" }).compactMap({ Bundle(url: $0) }).first {
+            view.preferredExtension = bundle.bundleIdentifier
+        }
+        view.showsMicrophoneButton = false
+        return view
+    }
+    func updateUIView(_ uiView: RPSystemBroadcastPickerView, context: Context) {}
+}
