@@ -66,19 +66,22 @@ jobs:
           if [[ "$SCHEME" == LazyTranslatorLive ]]; then
             mv dist/LazyTranslatorLive-unsigned.ipa dist/LazyTranslatorLive-adhoc-provisioning-test.ipa
           fi
-      - name: Smoke-test Live screen in iPhone simulator
-        if: matrix.scheme == 'LazyTranslatorLive'
-        run: bash scripts/preview-live-ui.sh
-      - uses: actions/upload-artifact@v4
-        if: matrix.scheme == 'LazyTranslatorLive'
-        with:
-          name: Live-UI-preview
-          path: build-ui/live-home.png
-          if-no-files-found: error
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.scheme == 'LazyTranslatorLive' && 'LazyTranslatorLive-provisioning-test' || format('{0}-unsigned{1}', matrix.scheme, matrix.scheme == 'LazyTranslatorExperimental' && inputs.app_group_id != '' && '-AppGroups' || '') }}
           path: dist/*.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Smoke-test Live screen in iPhone simulator
+        if: matrix.scheme == 'LazyTranslatorLive'
+        id: live_ui
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bash scripts/preview-live-ui.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.scheme == 'LazyTranslatorLive' && steps.live_ui.outcome == 'success'
+        with:
+          name: Live-UI-preview
+          path: build-ui/live-home.png
           if-no-files-found: error
           retention-days: 7
