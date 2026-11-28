@@ -4,6 +4,7 @@ struct OCRControl: Codable {
     let session: UUID
     var running: Bool
     var updated: Date
+    var suppressCapture: Bool
 }
 
 struct OCRPacket: Codable {

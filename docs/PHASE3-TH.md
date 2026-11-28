@@ -23,7 +23,7 @@ Extension ใช้ `VNRecognizeTextRequest` revision 3, accurate, `zh-Hans` แ
 
 วาง PiP **ทั้งหน้าต่างในครึ่งล่างของจอ** รวมตอนปรับขนาด จึงไม่เข้า crop บน 48% เว้นช่องว่าง 2% การตรวจภาพเปลี่ยนคิดเฉพาะ crop จึงไม่ถูกรบกวนจาก counter ใน PiP ด้านล่าง ก่อนย้าย PiP หรือหมุนจอให้หยุด capture แล้วจัดตำแหน่งใหม่
 
-นี่เป็นเงื่อนไขพื้นที่ที่ผู้ใช้ต้องรักษา ไม่ใช่ระบบติดตาม PiP อัตโนมัติ Public API ไม่ให้ host ตรวจตำแหน่ง PiP บนหน้าจอ จึงไม่รับประกันการกัน feedback หากลาก PiP เข้า capture area ไม่ใช้ private API หรือการจับตำแหน่งหน้าต่างระบบ
+นี่เป็นเงื่อนไขพื้นที่ที่ผู้ใช้ต้องรักษา ไม่ใช่ระบบติดตาม PiP อัตโนมัติ Public API ไม่ให้ host ตรวจตำแหน่ง PiP บนหน้าจอ จึงไม่รับประกันการกัน feedback หากลาก PiP เข้า capture area ไม่ใช้ private API หรือการจับตำแหน่งหน้าต่างระบบ ใน App Groups mode จะสั่ง suppress OCR เมื่อ Beta อยู่ foreground เพื่อไม่อ่านข้อความจาก inline preview ของตัวเอง แล้วกลับมาจับเมื่อออกไปแอปอื่น (ต้องทดสอบบนเครื่อง) ใน standalone อย่าเปิด synthetic Chinese display test ระหว่าง capture
 
 ## IPC และบัญชีฟรี
 

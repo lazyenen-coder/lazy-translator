@@ -71,6 +71,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             self.gate.unlock()
             guard active, let engine = self.engine,
                   let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            if let mailbox = self.mailbox {
+                guard let control = mailbox.control(), control.session == self.session,
+                      control.running, !control.suppressCapture else { return }
+            }
             autoreleasepool {
                 do {
                     try engine.recognize(buffer, orientation: orientation)
@@ -92,6 +96,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 return
             }
             do {
+                if control.suppressCapture { state = "Beta foreground: OCR suppressed to avoid self-reading" }
                 try mailbox.send(OCRPacket(session: session, updated: Date(), state: state,
                     text: engine.text, attempts: engine.attempts, unchangedFrames: engine.unchangedFrames,
                     revisions: engine.revisions, languages: engine.languages))

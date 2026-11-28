@@ -11,6 +11,7 @@ final class BetaModel: ObservableObject {
     private var control: OCRControl?
     private var timer: Timer?
     private var lastPacket: Date?
+    private var foreground = true
     var hasMailbox: Bool { mailbox != nil }
 
     init() {
@@ -28,7 +29,7 @@ final class BetaModel: ObservableObject {
             return
         }
         stop()
-        control = OCRControl(session: UUID(), running: true, updated: Date())
+        control = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
         text = ""
         lastPacket = nil
         prepared = true
@@ -77,6 +78,14 @@ final class BetaModel: ObservableObject {
         pip.displayText = "OCR STOPPED"
         status = hasMailbox ? "Stop requested. Verify the system capture indicator turns off." :
             "Stop via the system broadcast panel or Control Center. No cross-process Stop channel is configured."
+    }
+    func setForeground(_ value: Bool) {
+        foreground = value
+        guard var control, let mailbox else { return }
+        control.suppressCapture = value
+        control.updated = Date()
+        self.control = control
+        try? mailbox.send(control)
     }
     func testDisplay() {
         pip.displayText = "本地显示测试\n繁體中文測試\n\nDISPLAY TEST ONLY — NOT LIVE OCR"

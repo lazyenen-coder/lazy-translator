@@ -3,6 +3,7 @@ import ReplayKit
 
 struct BetaView: View {
     @StateObject private var model = BetaModel()
+    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -28,6 +29,7 @@ struct BetaView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(20)
         }.background(Color.black)
+            .onChange(of: scenePhase) { model.setForeground($0 == .active) }
     }
 }
 
