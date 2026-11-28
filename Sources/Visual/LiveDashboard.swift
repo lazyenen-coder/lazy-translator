@@ -37,7 +37,7 @@ struct LiveDashboard: View {
                     }.pickerStyle(.segmented).disabled(model.prepared)
                     if model.captureRegion == .custom {
                         Button { editing = true } label: {
-                            Label("ปรับกรอบพื้นที่จับ", systemImage: "crop").frame(maxWidth: .infinity)
+                            Label("ปรับกรอบ / นำเข้าภาพอ้างอิง", systemImage: "crop").frame(maxWidth: .infinity)
                         }.buttonStyle(.bordered).disabled(model.prepared)
                         Text("ซ้าย \(Int(model.captureBox.x * 100))% · บน \(Int(model.captureBox.y * 100))% · กว้าง \(Int(model.captureBox.width * 100))% · สูง \(Int(model.captureBox.height * 100))%")
                             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -105,7 +105,7 @@ struct LiveDashboard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("LAZY TRANSLATOR").font(.caption.bold()).tracking(2.5).foregroundStyle(.mint)
                 Text("อ่านโลกในแบบคุณ").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text("จีน → ไทย  ·  LIVE 0.6.0").font(.subheadline).foregroundStyle(.secondary)
+                Text("จีน → ไทย  ·  LIVE 0.6.1").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             Button { appearance = true } label: {
