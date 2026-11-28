@@ -118,7 +118,7 @@ final class PiPController: NSObject, ObservableObject,
                                    didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}
     func pictureInPictureController(_ controller: AVPictureInPictureController,
                                    skipByInterval skipInterval: CMTime,
-                                   completionHandler: @escaping () -> Void) { completionHandler() }
+                                   completion completionHandler: @escaping () -> Void) { completionHandler() }
 
     deinit { timer?.invalidate() }
 }
