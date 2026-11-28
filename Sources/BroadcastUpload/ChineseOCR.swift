@@ -2,11 +2,19 @@ import Vision
 import CoreImage
 import CryptoKit
 import ImageIO
+#if VISUAL_TRANSLATION
+import UniformTypeIdentifiers
+#endif
 
 final class ChineseOCR {
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let request = VNRecognizeTextRequest()
     private var lastDigest: Data?
+    #if VISUAL_TRANSLATION
+    private(set) var visualJPEG: Data?
+    private(set) var visualBlocks: [VisualBlock] = []
+    private(set) var visualCaptured = Date.distantPast
+    #endif
     private(set) var languages: [String] = []
     private(set) var attempts = 0
     private(set) var completed = 0
@@ -48,7 +56,13 @@ final class ChineseOCR {
               let bytes = image.dataProvider?.data else { return }
         // Hash every byte of the downscaled crop; retain only the digest, never an image.
         let digest = Data(SHA256.hash(data: bytes as Data))
-        if digest == lastDigest { unchangedFrames += 1; return }
+        if digest == lastDigest {
+            unchangedFrames += 1
+            #if VISUAL_TRANSLATION
+            visualCaptured = Date()
+            #endif
+            return
+        }
         attempts += 1
         let requestStarted = ProcessInfo.processInfo.systemUptime
         do {
@@ -66,6 +80,25 @@ final class ChineseOCR {
             return (OCRLine(text: candidate.string, box: observation.boundingBox), candidate.confidence)
         }
         let chinese = candidates.filter { ChineseSampleBank.hanCount($0.0.text) > 0 }
+        #if VISUAL_TRANSLATION
+        let ratio = min(1, 960 / CGFloat(image.width))
+        let visualImage = CIImage(cgImage: image).transformed(by: CGAffineTransform(scaleX: ratio, y: ratio))
+        let jpegData = NSMutableData()
+        if let smaller = context.createCGImage(visualImage, from: visualImage.extent),
+           let destination = CGImageDestinationCreateWithData(jpegData, UTType.jpeg.identifier as CFString, 1, nil) {
+            CGImageDestinationAddImage(destination, smaller,
+                [kCGImageDestinationLossyCompressionQuality: 0.65] as CFDictionary)
+            if CGImageDestinationFinalize(destination), jpegData.length <= 1_000_000 {
+                visualJPEG = jpegData as Data
+                visualBlocks = Array(chinese.prefix(40)).map { item in
+                    let b = item.0.box
+                    return VisualBlock(text: String(item.0.text.prefix(240)), x: Double(b.minX),
+                        y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height))
+                }
+                visualCaptured = Date()
+            }
+        }
+        #endif
         let count = chinese.reduce(0) { $0 + ChineseSampleBank.hanCount($1.0.text) }
         let weightedConfidence = chinese.reduce(Float(0)) {
             $0 + Float(ChineseSampleBank.hanCount($1.0.text)) * $1.1

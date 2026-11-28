@@ -5,6 +5,8 @@ struct OCRControl: Codable {
     var running: Bool
     var updated: Date
     var suppressCapture: Bool
+    var framePort: UInt16? = nil
+    var frameKey: String? = nil // Random per-session key; never displayed/logged or committed.
 }
 
 struct OCRPacket: Codable {

@@ -1,10 +1,12 @@
-# Lazy Translator — Phase 3 Beta
+#
+Current: user verified live text changes for 60 seconds with no disconnect. Live 0.5.0 adds RAM-only cropped images and Apple Translation Thai overlays (iOS 18+); new image/translation behavior needs device testing. See [Thai visual test steps](docs/VISUAL-TH.md). Historical provisioning notes below describe earlier gates.
+ Lazy Translator
 
 Phase 4 now has a separate AltStore Live provisioning-test build; see [AltStore Live Thai steps](docs/ALTSTORE-LIVE-TH.md). It is an ad-hoc entitlement request, NOT a provisioned IPA. Installing AltStore and keeping both previous apps working is user-verified. Live group provisioning/IPC still requires device verification. Phase 4 is gated on real App Group provisioning. See [Thai provisioning findings and next steps](docs/PHASE4-TH.md). No live IPC IPA is claimed ready; basic PiP and standalone OCR remain unchanged.
 
 **Beta 0.3.1 diagnostics:** [Thai test guide](docs/OCR-DIAGNOSTICS-TH.md). Retains up to six distinct Chinese samples in RAM, reports Vision execution separately from Han recognition evidence, and does not replace valid Chinese with a final numeric-only frame. System error-dialog timing is not controlled by this app. The previous iPhone result (`attempts=19`, final `28`) did not establish successful Chinese recognition.
 
-Independent native Swift/SwiftUI iOS 16+ project developed from Windows. The basic Phase 1 PiP app remains unchanged. The experimental target is now **Lazy Translator Beta**, with Chinese Vision OCR inside the Broadcast Extension. No translation, image storage, image upload or backend.
+Independent native Swift/SwiftUI iOS 16+ project developed from Windows. The basic Phase 1 PiP app remains unchanged. The experimental target is now **Lazy Translator Beta**, with Chinese Vision OCR inside the Broadcast Extension. Basic and standalone Beta do not translate. Live 0.5.0 adds an experimental on-device image/Thai overlay path; no image storage, image upload or backend.
 
 **Read [Phase 3 Thai testing instructions](docs/PHASE3-TH.md) first.** Default Beta is a 20-second standalone OCR diagnostic and cannot deliver live text to PiP without a provisioned App Group. Optional App Groups are an explicit manual workflow input, never assumed available with free signing.
 
@@ -86,3 +88,4 @@ Inspected the parent `README.md`, `package.json`, `src/App.jsx`, `src/tts.js` an
 Only the compatible seed text `你好` / `nǐ hǎo` / `สวัสดี` was reused in `DemoText.swift`. No React, Electron, spreadsheet importer, TTS or translation logic was copied. At inspection the parent was not a Git repository (`git rev-parse --show-toplevel` reported that neither it nor its ancestors was a repository); the child is initialized independently. No parent files were changed.
 
 References: [Apple sample-buffer PiP content source](https://developer.apple.com/documentation/avkit/avpictureinpicturecontroller/contentsource-swift.class/init(samplebufferdisplaylayer:playbackdelegate:)), [ReplayKit sample handler](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler), [XcodeGen specification](https://github.com/yonaskolb/XcodeGen/blob/master/Docs/ProjectSpec.md), [Sideloadly FAQ](https://sideloadly.io/faq).
+

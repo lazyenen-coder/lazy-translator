@@ -18,6 +18,14 @@ final class BetaPiPController: NSObject, ObservableObject,
     private var observation: NSKeyValueObservation?
     private var timer: Timer?
     var displayText = "WAITING FOR OCR"
+    @Published private(set) var displayAspect: CGFloat = 16 / 9
+    #if VISUAL_TRANSLATION
+    private var visualImage: CGImage?
+    func setVisualImage(_ image: CGImage?) {
+        visualImage = image
+        displayAspect = image.map { CGFloat($0.width) / CGFloat($0.height) } ?? (16 / 9)
+    }
+    #endif
     private var tick = 0
     private var paused = false
 
@@ -74,6 +82,13 @@ final class BetaPiPController: NSObject, ObservableObject,
         if layer.status == .failed { layer.flush() }
         guard layer.isReadyForMoreMediaData else { return }
         do {
+            #if VISUAL_TRANSLATION
+            if let visualImage {
+                layer.enqueue(try VisualFrameRenderer.makeFrame(image: visualImage, at: CMTimebaseGetTime(timebase)))
+                tick += 1
+                return
+            }
+            #endif
             let frame = try BetaFrameRenderer.makeFrame(at: CMTimebaseGetTime(timebase), tick: tick, text: displayText)
             layer.enqueue(frame)
             tick += 1

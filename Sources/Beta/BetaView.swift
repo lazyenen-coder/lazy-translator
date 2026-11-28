@@ -8,7 +8,12 @@ struct BetaView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Lazy Translator Beta").font(.largeTitle.bold())
+                #if VISUAL_TRANSLATION
+                Text("ภาพหน้าจอพร้อมคำแปลไทย · บนเครื่อง").foregroundStyle(.secondary)
+                if #available(iOS 18.0, *) { TranslationControls(engine: model.visual) }
+                #else
                 Text("Chinese OCR · On device · No translation").foregroundStyle(.secondary)
+                #endif
                 BetaVideoControls(pip: model.pip)
                 Text("Capture area: TOP 48% only. Keep PiP entirely in the BOTTOM HALF, including after resizing. Stop capture before moving it.")
                     .font(.callout.bold()).foregroundStyle(.orange)
@@ -45,7 +50,7 @@ struct BetaVideoControls: View {
     @ObservedObject var pip: BetaPiPController
     var body: some View {
         VStack(alignment: .leading) {
-            BetaVideoSurface(pip: pip).aspectRatio(16 / 9, contentMode: .fit)
+            BetaVideoSurface(pip: pip).aspectRatio(pip.displayAspect, contentMode: .fit)
             Text(pip.status).font(.caption)
             HStack {
                 Button("Start PiP") { pip.start() }.disabled(!pip.possible || pip.active)

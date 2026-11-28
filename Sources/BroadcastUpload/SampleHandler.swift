@@ -10,6 +10,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var busy = false
     private var nextFrame: UInt64 = 0
     private var engine: ChineseOCR?
+    #if VISUAL_TRANSLATION
+    private let visualSender = LoopbackFrameSender()
+    private var visualSequence = 0
+    #endif
     private var mailbox: OCRMailbox?
     private var session = UUID()
     private var timer: DispatchSourceTimer?
@@ -116,6 +120,16 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 end("\(reason); age=\(Int(Date().timeIntervalSince(control.updated)))s; group=\(mailbox.groupIdentifier)")
                 return
             }
+            #if VISUAL_TRANSLATION
+            if !control.suppressCapture, abs(control.updated.timeIntervalSinceNow) <= OCRSessionPolicy.heartbeatTimeout,
+               let port = control.framePort, let encodedKey = control.frameKey,
+               let key = Data(base64Encoded: encodedKey), key.count == 32,
+               let jpeg = engine.visualJPEG, Date().timeIntervalSince(engine.visualCaptured) < 4 {
+                visualSequence += 1
+                visualSender.offer(VisualPacket(session: session, sequence: visualSequence,
+                    captured: engine.visualCaptured, jpeg: jpeg, blocks: engine.visualBlocks), port: port, key: key)
+            }
+            #endif
             do {
                 if control.suppressCapture { state = "EXTENSION_ACK: Live foreground; OCR paused to avoid self-reading" }
                 try mailbox.send(OCRPacket(session: session, updated: Date(), groupIdentifier: mailbox.groupIdentifier, state: state,
@@ -144,6 +158,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
         timer = nil
         mailbox?.clearText()
         engine = nil
+        #if VISUAL_TRANSLATION
+        visualSender.stop()
+        #endif
         logger.notice("OCR stopped; in-memory images released and latest shared text removed.")
         finishBroadcastWithError(NSError(domain: "LazyTranslator.OCR", code: 3,
             userInfo: [NSLocalizedDescriptionKey: message]))
@@ -157,6 +174,9 @@ final class SampleHandler: RPBroadcastSampleHandler {
             self?.timer = nil
             self?.mailbox?.clearText()
             self?.engine = nil
+            #if VISUAL_TRANSLATION
+            self?.visualSender.stop()
+            #endif
         }
     }
 }

@@ -54,3 +54,10 @@ See [Thai Phase 4 steps and limitations](PHASE4-TH.md).
 - New separate LazyTranslatorLive target requests group registration through the signer's normal provisioning flow. Group registration, host/extension container access and live OCR-to-PiP are still UNVERIFIED.
 - CI uses an explicitly labeled ad-hoc entitlement request for Live, with no Apple credentials/certificates. Existing basic and standalone configurations remain unchanged.
 - Installation gate: three existing sideloaded apps may fill the free-device limit. No app is deactivated/deleted/replaced automatically; user must choose a test slot or another device first.
+
+## Live text verification and visual prototype
+
+- User verified: Douban scrolling changes PiP text; continuous 60 seconds without OCR DISCONNECTED. Existing free account + AltStore provisioning/text IPC works on this device.
+- Live 0.5.0: new image channel, Thai overlays, background translation, orientation/alignment/resource use remain UNVERIFIED on iPhone. See VISUAL-TH.md.
+- Historical Unknown/Unverified provisioning entries above are superseded only for this user's tested text build; no universal free-account capability claim.
+

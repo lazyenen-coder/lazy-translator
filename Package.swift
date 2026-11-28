@@ -7,6 +7,8 @@ let package = Package(
     products: [.library(name: "OCRCore", targets: ["OCRCore"])],
     targets: [
         .target(name: "OCRCore", path: "Sources/OCRCore"),
+        .target(name: "VisualTransport", dependencies: ["OCRCore"], path: "Sources/VisualShared"),
+        .testTarget(name: "VisualTransportTests", dependencies: ["OCRCore", "VisualTransport"], path: "Tests/VisualTransportTests"),
         .testTarget(name: "OCRCoreTests", dependencies: ["OCRCore"], path: "Tests/OCRCoreTests")
     ]
 )

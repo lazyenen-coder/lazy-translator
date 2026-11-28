@@ -1,5 +1,8 @@
 import Foundation
 import Combine
+#if VISUAL_TRANSLATION
+import CryptoKit
+#endif
 
 final class BetaModel: ObservableObject {
     @Published private(set) var status = ""
@@ -8,6 +11,9 @@ final class BetaModel: ObservableObject {
     @Published private(set) var prepared = false
     @Published private(set) var connection = "Not connected"
     let pip = BetaPiPController()
+    #if VISUAL_TRANSLATION
+    let visual = VisualOverlayEngine()
+    #endif
     private let mailbox = OCRMailbox()
     private var control: OCRControl?
     private var timer: Timer?
@@ -25,6 +31,9 @@ final class BetaModel: ObservableObject {
         else { status = "Standalone OCR diagnostic: 20 seconds. No App Group; live text delivery to PiP is unavailable." }
         connection = hasMailbox ? "Ready · host container only" : (liveRequested ? "Provisioning failed" : "Standalone OCR test · 20s")
         pip.displayText = "WAITING FOR OCR\nKeep this window in the bottom half."
+        #if VISUAL_TRANSLATION
+        visual.onRendered = { [weak self] image in self?.pip.setVisualImage(image) }
+        #endif
         mailbox?.clearText()
     }
 
@@ -48,6 +57,17 @@ final class BetaModel: ObservableObject {
             return
         }
         control = preparedControl
+        #if VISUAL_TRANSLATION
+        let key = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+        visual.start(session: preparedControl.session, key: key) { [weak self] port in
+            guard let self, var control = self.control, control.session == preparedControl.session else { return }
+            control.framePort = port
+            control.frameKey = key.base64EncodedString()
+            self.control = control
+            do { try mailbox.send(control) }
+            catch { self.status = "Image channel setup could not update control." }
+        }
+        #endif
         text = ""
         lastPacket = nil
         prepared = true
@@ -62,6 +82,9 @@ final class BetaModel: ObservableObject {
     }
 
     private func tick() {
+        #if VISUAL_TRANSLATION
+        visual.expireIfNeeded()
+        #endif
         guard var control, let mailbox else { return }
         control.updated = Date()
         do { try mailbox.send(control); self.control = control }
@@ -73,6 +96,9 @@ final class BetaModel: ObservableObject {
                 status = "No extension ACK/packet. Use Reset / Start session, then start Live OCR in the system panel. Host group: \(mailbox.groupIdentifier)"
                 text = ""
                 pip.displayText = "OCR DISCONNECTED"
+                #if VISUAL_TRANSLATION
+                pip.setVisualImage(nil)
+                #endif
             }
             return
         }
@@ -88,10 +114,14 @@ final class BetaModel: ObservableObject {
         if var control, let mailbox {
             control.running = false
             control.updated = Date()
+            control.framePort = nil; control.frameKey = nil
             try? mailbox.send(control)
             mailbox.clearText()
         }
         timer?.invalidate()
+        #if VISUAL_TRANSLATION
+        visual.stop()
+        #endif
         timer = nil
         control = nil
         prepared = false
