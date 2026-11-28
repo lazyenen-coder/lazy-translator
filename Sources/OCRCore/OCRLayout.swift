@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 public struct OCRLine {
     public let text: String
