@@ -14,3 +14,6 @@ xcuserdata/
 Config/*-Entitlements.plist
 project.appgroups.generated.json
 *-unsigned.zip
+
+__pycache__/
+*.pyc
