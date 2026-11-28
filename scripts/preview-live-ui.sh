@@ -10,3 +10,9 @@ xcrun simctl status_bar "$SIM_ID" override --time '9:41' --batteryState charged 
 xcrun simctl launch "$SIM_ID" org.lazyenen.lazytranslator.live
 sleep 3
 xcrun simctl io "$SIM_ID" screenshot build-ui/live-home.png
+
+xcrun simctl terminate "$SIM_ID" org.lazyenen.lazytranslator.live
+# UserDefaults launch arguments are ephemeral and simulator-only. No translated capture is fabricated.
+xcrun simctl launch "$SIM_ID" org.lazyenen.lazytranslator.live -pipDisplayMode subtitles -subtitleFontSize 90
+sleep 3
+xcrun simctl io "$SIM_ID" screenshot build-ui/live-subtitles.png

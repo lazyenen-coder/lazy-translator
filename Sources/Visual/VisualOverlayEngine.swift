@@ -21,7 +21,7 @@ final class VisualOverlayEngine: ObservableObject {
     private var pageChanged = Date()
 
     @Published var status = "No image frames received yet."
-    @Published private(set) var translationStatus = "Prepare Chinese → Thai languages before starting capture."
+    @Published private(set) var translationStatus = "เตรียมภาษาจีน → ไทยก่อนเริ่มแชร์หน้าจอ"
     @Published private(set) var languagesReady = false
     @Published private(set) var receivedFrames = 0
     @Published private(set) var translatedBlocks = 0

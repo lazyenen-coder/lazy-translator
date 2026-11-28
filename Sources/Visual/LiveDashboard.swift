@@ -23,7 +23,7 @@ struct LiveDashboard: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 LivePanel(title: "หน้าต่างแปลของคุณ", symbol: "pip") {
-                    LivePreview(pip: model.pip)
+                    LivePreview(pip: model.pip, engine: model.visual)
                     DisplayControls(engine: model.visual)
                 }
                 LivePanel(title: "1 · เตรียมภาษา", symbol: "character.bubble") {
@@ -58,7 +58,7 @@ struct LiveDashboard: View {
                         Button { model.prepare() } label: {
                             Label(model.prepared ? "เริ่ม session ใหม่" : "เตรียม OCR session", systemImage: "bolt.fill")
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        }.buttonStyle(.borderedProminent)
+                        }.buttonStyle(.borderedProminent).foregroundStyle(.black)
                     } else {
                         Text("App Group ใช้ไม่ได้บนเครื่องนี้ ตรวจการติดตั้งผ่าน AltStore และดูรายละเอียดด้านล่าง")
                             .foregroundStyle(.orange)
@@ -118,10 +118,21 @@ struct LiveDashboard: View {
 
 struct LivePreview: View {
     @ObservedObject var pip: BetaPiPController
+    @ObservedObject var engine: VisualOverlayEngine
     var body: some View {
         VStack(spacing: 12) {
             BetaVideoSurface(pip: pip).aspectRatio(pip.displayAspect, contentMode: .fit)
-                .frame(maxHeight: 300).background(.black).clipShape(RoundedRectangle(cornerRadius: 14))
+                .frame(maxHeight: 300).background(.black)
+                .overlay {
+                    if engine.receivedFrames == 0 {
+                        VStack(spacing: 8) {
+                            Image(systemName: engine.displayMode == .subtitles ? "captions.bubble" : "viewfinder").font(.title2).foregroundStyle(.mint)
+                            Text(engine.displayMode == .subtitles ? "ตัวอย่างขนาดซับไทย" : "ภาพแปลจะแสดงตรงนี้")
+                                .font(.system(size: engine.displayMode == .subtitles ? CGFloat(engine.subtitleFontSize / 3) : 18, weight: .semibold))
+                            Text("เริ่มแชร์หน้าจอเพื่อรับคำแปลจริง").font(.caption).foregroundStyle(.secondary)
+                        }.padding().multilineTextAlignment(.center).allowsHitTesting(false)
+                    }
+                }.clipShape(RoundedRectangle(cornerRadius: 14))
             HStack {
                 Button { pip.start() } label: { Label("เปิด PiP", systemImage: "pip.enter") }
                     .disabled(!pip.possible || pip.active)

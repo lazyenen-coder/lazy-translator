@@ -82,6 +82,6 @@ jobs:
         if: matrix.scheme == 'LazyTranslatorLive' && steps.live_ui.outcome == 'success'
         with:
           name: Live-UI-preview
-          path: build-ui/live-home.png
+          path: build-ui/live-*.png
           if-no-files-found: error
           retention-days: 7

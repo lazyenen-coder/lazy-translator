@@ -10,7 +10,7 @@ struct TranslationControls: View {
             Button(engine.languagesReady ? "เตรียมภาษาอีกครั้ง" : "เตรียมภาษาจีน → ไทย") {
                 if configuration != nil { configuration?.invalidate() }
                 else { configuration = .init(source: Locale.Language(identifier: "zh-Hans"), target: Locale.Language(identifier: "th")) }
-            }.buttonStyle(.borderedProminent)
+            }.buttonStyle(.borderedProminent).foregroundStyle(.black)
             Text(engine.translationStatus).font(.callout)
             Text("ครั้งแรกอาจต้องดาวน์โหลดโมเดลภาษาจาก Apple จากนั้นแปลบนเครื่อง")
                 .font(.caption).foregroundStyle(.secondary)
