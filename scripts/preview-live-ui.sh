@@ -16,3 +16,8 @@ xcrun simctl terminate "$SIM_ID" org.lazyenen.lazytranslator.live
 xcrun simctl launch "$SIM_ID" org.lazyenen.lazytranslator.live -pipDisplayMode subtitles -subtitleFontSize 90
 sleep 3
 xcrun simctl io "$SIM_ID" screenshot build-ui/live-subtitles.png
+
+xcrun simctl terminate "$SIM_ID" org.lazyenen.lazytranslator.live
+xcrun simctl launch "$SIM_ID" org.lazyenen.lazytranslator.live -pipDisplayMode overlay -overlayTextScale 3 -overlayBold YES -overlayOpacity 0.85
+sleep 3
+xcrun simctl io "$SIM_ID" screenshot build-ui/live-overlay-style.png

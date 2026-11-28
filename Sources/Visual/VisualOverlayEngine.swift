@@ -15,6 +15,24 @@ final class VisualOverlayEngine: ObservableObject {
     }() {
         didSet { UserDefaults.standard.set(subtitleFontSize, forKey: "subtitleFontSize"); render() }
     }
+    @Published var overlayTextScale: Double = {
+        let value = UserDefaults.standard.double(forKey: "overlayTextScale")
+        return value.isFinite && (1...5).contains(value) ? value : 1
+    }() {
+        didSet { UserDefaults.standard.set(overlayTextScale, forKey: "overlayTextScale"); render() }
+    }
+    @Published var overlayBold = UserDefaults.standard.bool(forKey: "overlayBold") {
+        didSet { UserDefaults.standard.set(overlayBold, forKey: "overlayBold"); render() }
+    }
+    @Published var overlayOpacity: Double = {
+        let value = UserDefaults.standard.double(forKey: "overlayOpacity")
+        return value.isFinite && (0.35...1).contains(value) ? value : 0.94
+    }() {
+        didSet { UserDefaults.standard.set(overlayOpacity, forKey: "overlayOpacity"); render() }
+    }
+    func resetOverlayStyle() {
+        overlayTextScale = 1; overlayBold = false; overlayOpacity = 0.94
+    }
     private var subtitlePages: [String] = []
     private var subtitleIdentity = ""
     private var subtitlePage = 0
@@ -105,24 +123,8 @@ final class VisualOverlayEngine: ObservableObject {
                 let box = CGRect(x: CGFloat(block.x) * size.width, y: CGFloat(block.y) * size.height,
                                  width: CGFloat(block.width) * size.width, height: CGFloat(block.height) * size.height)
                 guard box.width >= 15, box.height >= 8 else { continue }
-                context.cgContext.saveGState()
-                context.cgContext.clip(to: box)
-                UIColor(white: 0.04, alpha: 0.94).setFill()
-                context.fill(box)
-                let rect = box.insetBy(dx: 2, dy: 1)
-                let paragraph = NSMutableParagraphStyle()
-                paragraph.lineBreakMode = .byWordWrapping
-                var fontSize = min(32, max(9, box.height * 0.65))
-                while fontSize > 9 {
-                    let measured = (thai as NSString).boundingRect(with: CGSize(width: rect.width, height: 1000),
-                        options: [.usesLineFragmentOrigin, .usesFontLeading],
-                        attributes: [.font: UIFont.systemFont(ofSize: fontSize), .paragraphStyle: paragraph], context: nil)
-                    if measured.height <= rect.height { break }
-                    fontSize -= 1
-                }
-                (thai as NSString).draw(in: rect, withAttributes: [.font: UIFont.systemFont(ofSize: fontSize),
-                    .foregroundColor: UIColor.white, .paragraphStyle: paragraph])
-                context.cgContext.restoreGState()
+                ImageOverlayRenderer.draw(text: thai, anchor: box, canvas: size,
+                    scale: overlayTextScale, bold: overlayBold, opacity: overlayOpacity, context: context)
                 rendered += 1
             }
         }

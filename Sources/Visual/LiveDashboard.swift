@@ -105,7 +105,7 @@ struct LiveDashboard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("LAZY TRANSLATOR").font(.caption.bold()).tracking(2.5).foregroundStyle(.mint)
                 Text("อ่านโลกในแบบคุณ").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text("จีน → ไทย  ·  LIVE 0.6.1").font(.subheadline).foregroundStyle(.secondary)
+                Text("จีน → ไทย  ·  LIVE 0.6.2").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             Button { appearance = true } label: {
@@ -165,8 +165,7 @@ struct DisplayControls: View {
                 Text("ข้อความยาวแบ่งหน้าอัตโนมัติทุก 4 วินาที · กลับหน้าแอปเพื่อปรับขนาดหรือสลับโหมด")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                Text("ภาพจากกรอบที่เลือก พร้อมคำแปลทับตำแหน่งเดิม")
-                    .font(.caption).foregroundStyle(.secondary)
+                OverlayStyleControls(engine: engine)
             }
         }
     }
