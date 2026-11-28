@@ -14,6 +14,16 @@ final class BetaModel: ObservableObject {
     #if VISUAL_TRANSLATION
     let visual = VisualOverlayEngine()
     @Published var captureRegion: CaptureRegion = .top
+    @Published var captureBox: CaptureBox = {
+        guard let data = UserDefaults.standard.data(forKey: "captureBox"),
+              let box = try? JSONDecoder().decode(CaptureBox.self, from: data), box.isValid else { return .initial }
+        return box
+    }()
+    func saveCaptureBox(_ box: CaptureBox) {
+        guard !prepared, box.isValid else { return }
+        captureBox = box; captureRegion = .custom
+        if let data = try? JSONEncoder().encode(box) { UserDefaults.standard.set(data, forKey: "captureBox") }
+    }
     #endif
     private let mailbox = OCRMailbox()
     private var control: OCRControl?
@@ -47,6 +57,10 @@ final class BetaModel: ObservableObject {
         var preparedControl = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
         #if VISUAL_TRANSLATION
         preparedControl.captureRegion = captureRegion
+        if captureRegion == .custom {
+            guard captureBox.isValid else { status = "Invalid capture box. Choose the area again."; return }
+            preparedControl.captureBox = captureBox
+        }
         #endif
         do {
             try mailbox.send(preparedControl)
@@ -79,7 +93,7 @@ final class BetaModel: ObservableObject {
         connection = "Waiting for broadcast extension"
         status = "HOST_CONTROL_READY: write/read-back passed. Open the broadcast panel within 120s. Extension IPC is not verified yet."
         #if VISUAL_TRANSLATION
-        pip.displayText = captureRegion == .top ? "จับส่วนบน · วาง PiP ครึ่งล่าง" : "จับส่วนล่าง · วาง PiP ครึ่งบน"
+        pip.displayText = captureRegion == .custom ? "กรอบกำหนดเอง · วาง PiP นอกกรอบ" : (captureRegion == .top ? "จับส่วนบน · วาง PiP ครึ่งล่าง" : "จับส่วนล่าง · วาง PiP ครึ่งบน")
         #endif
         tick()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }

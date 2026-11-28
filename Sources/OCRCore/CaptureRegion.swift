@@ -2,7 +2,7 @@ import Foundation
 
 /// Two nonoverlapping regions with a margin at the midpoint for the PiP window.
 public enum CaptureRegion: String, Codable, CaseIterable {
-    case top, bottom
+    case top, bottom, custom
 
     public func crop(in extent: CGRect) -> CGRect {
         CGRect(x: extent.minX,

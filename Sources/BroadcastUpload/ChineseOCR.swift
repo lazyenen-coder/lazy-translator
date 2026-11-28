@@ -23,6 +23,7 @@ final class ChineseOCR {
     private(set) var samples = ChineseSampleBank()
     private(set) var frameStatus = "No OCR request completed yet"
     var captureRegion: CaptureRegion = .top
+    var captureBox: CaptureBox?
     private let started = ProcessInfo.processInfo.systemUptime
     private(set) var unchangedFrames = 0
     private(set) var revisions = 0
@@ -46,8 +47,14 @@ final class ChineseOCR {
     func recognize(_ buffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) throws {
         let oriented = CIImage(cvPixelBuffer: buffer).oriented(orientation)
         let extent = oriented.extent
-        // Region is fixed for the session. PiP must stay in the opposite half.
-        let region = captureRegion.crop(in: extent)
+        // Fixed at session start. Custom coordinates cover the full upright screen.
+        let region: CGRect
+        if captureRegion == .custom {
+            guard let captureBox, captureBox.isValid else {
+                throw NSError(domain: "LazyTranslator.InvalidCaptureBox", code: 1)
+            }
+            region = captureBox.crop(in: extent).integral.intersection(extent)
+        } else { region = captureRegion.crop(in: extent) }
         let cropped = oriented.cropped(to: region)
             .transformed(by: CGAffineTransform(translationX: -region.minX, y: -region.minY))
         let scale = min(1, 1280 / max(region.width, region.height))

@@ -53,9 +53,17 @@ final class SampleHandler: RPBroadcastSampleHandler {
                 }
                 self.engine = try ChineseOCR()
                 #if VISUAL_TRANSLATION
-                self.engine?.captureRegion = self.mailbox?.control()?.captureRegion ?? .top
+                let regionControl = self.mailbox?.control()
+                self.engine?.captureRegion = regionControl?.captureRegion ?? .top
+                if self.engine?.captureRegion == .custom {
+                    guard let box = regionControl?.captureBox, box.isValid else {
+                        self.end("INVALID_CAPTURE_BOX: Open Live and choose the capture area again.")
+                        return
+                    }
+                    self.engine?.captureBox = box
+                }
                 #endif
-                self.state = "OCR running · \(self.engine?.captureRegion.rawValue ?? "top") 48% only"
+                self.state = "OCR running · \(self.engine?.captureRegion.rawValue ?? "top") capture area"
                 self.logger.notice("OCR started; 1 fps maximum, local Vision, no image persistence.")
                 let timer = DispatchSource.makeTimerSource(queue: self.queue)
                 timer.schedule(deadline: .now(), repeating: 1)

@@ -4,6 +4,9 @@ import ReplayKit
 struct BetaView: View {
     @StateObject private var model = BetaModel()
     @Environment(\.scenePhase) private var scenePhase
+    #if VISUAL_TRANSLATION
+    @State private var editingCaptureBox = false
+    #endif
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -18,11 +21,19 @@ struct BetaView: View {
                 #if VISUAL_TRANSLATION
                 Picker("พื้นที่อ่านและแปล", selection: $model.captureRegion) {
                     Text("ส่วนบน").tag(CaptureRegion.top)
-                    Text("ส่วนล่าง / ท้ายคอมเมนต์").tag(CaptureRegion.bottom)
+                    Text("ส่วนล่าง").tag(CaptureRegion.bottom)
+                    Text("กำหนดเอง").tag(CaptureRegion.custom)
                 }.pickerStyle(.segmented).disabled(model.prepared)
-                Text(model.captureRegion == .top
+                if model.captureRegion == .custom {
+                    Button("ปรับกรอบพื้นที่จับ…") { editingCaptureBox = true }
+                        .buttonStyle(.borderedProminent).disabled(model.prepared)
+                    Text("ซ้าย \(Int(model.captureBox.x * 100))% · บน \(Int(model.captureBox.y * 100))% · กว้าง \(Int(model.captureBox.width * 100))% · สูง \(Int(model.captureBox.height * 100))%")
+                        .font(.caption)
+                }
+                Text(model.captureRegion == .custom ? "วาง PiP ทั้งกรอบไว้นอกพื้นที่ที่เลือก หยุดจับก่อนย้าย PiP หรือเปลี่ยนกรอบ"
+                    : (model.captureRegion == .top
                     ? "จับส่วนบน 48% · วาง PiP ทั้งกรอบไว้ครึ่งล่าง"
-                    : "จับส่วนล่าง 48% · วาง PiP ทั้งกรอบไว้ครึ่งบน")
+                    : "จับส่วนล่าง 48% · วาง PiP ทั้งกรอบไว้ครึ่งบน"))
                     .font(.callout.bold()).foregroundStyle(.orange)
                 Text("เปลี่ยนพื้นที่: หยุด OCR และ PiP → รอสัญลักษณ์แชร์หน้าจอดับ → เลือกพื้นที่ → เริ่ม session และ PiP → ย้าย PiP ไปครึ่งตรงข้าม → เริ่ม Broadcast อีกครั้ง")
                     .font(.caption).foregroundStyle(.secondary)
@@ -56,6 +67,11 @@ struct BetaView: View {
             }.padding(20)
         }.background(Color.black)
             .onChange(of: scenePhase) { model.setForeground($0 == .active) }
+            #if VISUAL_TRANSLATION
+            .fullScreenCover(isPresented: $editingCaptureBox) {
+                CaptureBoxEditor(draft: model.captureBox) { model.saveCaptureBox($0) }
+            }
+            #endif
     }
 }
 

@@ -5,6 +5,7 @@ struct OCRControl: Codable {
     var running: Bool
     var updated: Date
     var suppressCapture: Bool
+    var captureBox: CaptureBox? = nil // Coordinates only; no screenshots.
     var captureRegion: CaptureRegion? = nil // Fixed when session starts; nil preserves top capture.
     var framePort: UInt16? = nil
     var frameKey: String? = nil // Random per-session key; never displayed/logged or committed.
