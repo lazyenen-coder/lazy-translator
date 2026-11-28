@@ -81,8 +81,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live
         PRODUCT_NAME: LazyTranslatorLive
-        MARKETING_VERSION: '0.5.0'
-        CURRENT_PROJECT_VERSION: '7'
+        MARKETING_VERSION: '0.5.1'
+        CURRENT_PROJECT_VERSION: '8'
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) VISUAL_TRANSLATION'
     info:
       path: Config/Live-Info.plist
@@ -113,8 +113,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.lazyenen.lazytranslator.live.broadcast
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
-        MARKETING_VERSION: '0.5.0'
-        CURRENT_PROJECT_VERSION: '7'
+        MARKETING_VERSION: '0.5.1'
+        CURRENT_PROJECT_VERSION: '8'
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) VISUAL_TRANSLATION'
     info:
       path: Config/LiveBroadcast-Info.plist

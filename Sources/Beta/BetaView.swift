@@ -15,8 +15,21 @@ struct BetaView: View {
                 Text("Chinese OCR · On device · No translation").foregroundStyle(.secondary)
                 #endif
                 BetaVideoControls(pip: model.pip)
+                #if VISUAL_TRANSLATION
+                Picker("พื้นที่อ่านและแปล", selection: $model.captureRegion) {
+                    Text("ส่วนบน").tag(CaptureRegion.top)
+                    Text("ส่วนล่าง / ท้ายคอมเมนต์").tag(CaptureRegion.bottom)
+                }.pickerStyle(.segmented).disabled(model.prepared)
+                Text(model.captureRegion == .top
+                    ? "จับส่วนบน 48% · วาง PiP ทั้งกรอบไว้ครึ่งล่าง"
+                    : "จับส่วนล่าง 48% · วาง PiP ทั้งกรอบไว้ครึ่งบน")
+                    .font(.callout.bold()).foregroundStyle(.orange)
+                Text("เปลี่ยนพื้นที่: หยุด OCR และ PiP → รอสัญลักษณ์แชร์หน้าจอดับ → เลือกพื้นที่ → เริ่ม session และ PiP → ย้าย PiP ไปครึ่งตรงข้าม → เริ่ม Broadcast อีกครั้ง")
+                    .font(.caption).foregroundStyle(.secondary)
+                #else
                 Text("Capture area: TOP 48% only. Keep PiP entirely in the BOTTOM HALF, including after resizing. Stop capture before moving it.")
                     .font(.callout.bold()).foregroundStyle(.orange)
+                #endif
                 Text(model.connection).font(.headline)
                 if model.hasMailbox {
                     Button(model.prepared ? "Reset / Start session" : "Start OCR session") { model.prepare() }.buttonStyle(.borderedProminent)

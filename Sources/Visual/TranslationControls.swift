@@ -13,7 +13,7 @@ struct TranslationControls: View {
             }.buttonStyle(.borderedProminent)
             Text(engine.status).font(.callout)
             Text(engine.translationStatus).font(.callout)
-            Text("First use may download Apple's language models. Capture only the top 48%; keep PiP below halfway. Images stay on this iPhone.")
+            Text("First use may download Apple's language models. Choose top or bottom capture below; keep PiP in the opposite half. Images stay on this iPhone.")
                 .font(.caption).foregroundStyle(.secondary)
         }.translationTask(configuration) { session in
             await engine.translateContinuously(using: session)

@@ -13,6 +13,7 @@ final class BetaModel: ObservableObject {
     let pip = BetaPiPController()
     #if VISUAL_TRANSLATION
     let visual = VisualOverlayEngine()
+    @Published var captureRegion: CaptureRegion = .top
     #endif
     private let mailbox = OCRMailbox()
     private var control: OCRControl?
@@ -43,7 +44,10 @@ final class BetaModel: ObservableObject {
             return
         }
         stop()
-        let preparedControl = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
+        var preparedControl = OCRControl(session: UUID(), running: true, updated: Date(), suppressCapture: foreground)
+        #if VISUAL_TRANSLATION
+        preparedControl.captureRegion = captureRegion
+        #endif
         do {
             try mailbox.send(preparedControl)
             let readBack = try mailbox.checkedControl()
@@ -74,6 +78,9 @@ final class BetaModel: ObservableObject {
         preparedAt = Date()
         connection = "Waiting for broadcast extension"
         status = "HOST_CONTROL_READY: write/read-back passed. Open the broadcast panel within 120s. Extension IPC is not verified yet."
+        #if VISUAL_TRANSLATION
+        pip.displayText = captureRegion == .top ? "จับส่วนบน · วาง PiP ครึ่งล่าง" : "จับส่วนล่าง · วาง PiP ครึ่งบน"
+        #endif
         tick()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)

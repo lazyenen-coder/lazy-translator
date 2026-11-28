@@ -61,3 +61,8 @@ See [Thai Phase 4 steps and limitations](PHASE4-TH.md).
 - Live 0.5.0: new image channel, Thai overlays, background translation, orientation/alignment/resource use remain UNVERIFIED on iPhone. See VISUAL-TH.md.
 - Historical Unknown/Unverified provisioning entries above are superseded only for this user's tested text build; no universal free-account capability claim.
 
+
+## Live visual screenshot and lower-screen fix
+
+- User screenshot shows Douban image and Thai overlays inside PiP. This confirms an observed visual result, not continuous visual operation, translation accuracy or resource use.
+- User reported bottom comments cannot be scrolled into the top crop. Live 0.5.1 adds session-fixed bottom 48% capture, requiring PiP in the opposite top half. New bottom-region device test pending.

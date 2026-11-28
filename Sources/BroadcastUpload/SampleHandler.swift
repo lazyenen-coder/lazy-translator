@@ -52,7 +52,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
                     self.connectedAt = DispatchTime.now().uptimeNanoseconds
                 }
                 self.engine = try ChineseOCR()
-                self.state = "OCR running · top 48% only"
+                #if VISUAL_TRANSLATION
+                self.engine?.captureRegion = self.mailbox?.control()?.captureRegion ?? .top
+                #endif
+                self.state = "OCR running · \(self.engine?.captureRegion.rawValue ?? "top") 48% only"
                 self.logger.notice("OCR started; 1 fps maximum, local Vision, no image persistence.")
                 let timer = DispatchSource.makeTimerSource(queue: self.queue)
                 timer.schedule(deadline: .now(), repeating: 1)
